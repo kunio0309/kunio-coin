@@ -304,6 +304,9 @@ body::before{background:radial-gradient(ellipse at 20% 0%,rgba(212,175,55,.10) 0
 .auth-msg{color:#c62828!important;border-color:rgba(198,40,40,.45)!important;background:#fff5f5;}
 .offer-timer.soon .digits{color:#c62828!important;}
 .warn-box{color:#7a1c16!important;}
+.name-warning{background:#fff8e6!important;border-color:rgba(168,116,11,.45)!important;}
+.name-warning-title{color:#8a5d00!important;}
+.name-warning-body{color:#5a4410!important;line-height:1.8;}
 </style>
 </head>
 <body>
@@ -339,8 +342,8 @@ body::before{background:radial-gradient(ellipse at 20% 0%,rgba(212,175,55,.10) 0
   <div class="app-subtitle">名前を登録</div>
   <div style="width:100%;max-width:320px;">
     <div class="name-warning">
-      <span class="name-warning-title">⚠️ 必ずLINEオープンチャットと同じお名前で登録してください</span>
-      <span class="name-warning-body">名前が一致しないとコインが配布されない場合があります。<br>後から変更することも可能です。</span>
+      <span class="name-warning-title">⚠️ 必ずBANDと同じ名前にしてください</span>
+      <span class="name-warning-body">KUNIOが良いコメントなどには、特別にコインを配ることがありますが、名前が違うと配れません。<br><strong>よくある名前も、避けましょう。</strong><br>例：けん　なお　みか　あい　佐藤　鈴木<br>後から変更することもできます。</span>
     </div>
     <input class="form-input" type="text" id="band-name-input" placeholder="例：田中マン" maxlength="20">
     <button class="btn-primary" onclick="submitName()">登録して始める</button>
@@ -394,7 +397,7 @@ body::before{background:radial-gradient(ellipse at 20% 0%,rgba(212,175,55,.10) 0
     <div class="card" id="name-view">
       <div style="display:flex;align-items:center;justify-content:space-between;">
         <div>
-          <div style="font-size:11px;color:var(--dim);margin-bottom:4px;">登録名（オープンチャット名）</div>
+          <div style="font-size:11px;color:var(--dim);margin-bottom:4px;">登録名（BANDの名前）</div>
           <div style="font-size:16px;font-weight:700;" id="display-band-name">—</div>
         </div>
         <button class="btn-text" onclick="showNameEdit()">✏️ 変更する</button>
@@ -402,10 +405,10 @@ body::before{background:radial-gradient(ellipse at 20% 0%,rgba(212,175,55,.10) 0
     </div>
     <div class="card" id="name-edit" style="display:none;">
       <div class="name-warning" style="margin-bottom:12px;">
-        <span class="name-warning-title">⚠️ 必ずLINEオープンチャットと同じお名前で登録してください</span>
-        <span class="name-warning-body">名前が一致しないとコインが配布されない場合があります。</span>
+        <span class="name-warning-title">⚠️ 必ずBANDと同じ名前にしてください</span>
+        <span class="name-warning-body">KUNIOが良いコメントなどには、特別にコインを配ることがありますが、名前が違うと配れません。<br><strong>よくある名前も、避けましょう。</strong><br>例：けん　なお　みか　あい　佐藤　鈴木</span>
       </div>
-      <div style="font-size:11px;color:var(--dim);margin-bottom:8px;">オープンチャットの名前を変更</div>
+      <div style="font-size:11px;color:var(--dim);margin-bottom:8px;">BANDの名前を変更</div>
       <input class="form-input" type="text" id="band-name-edit" placeholder="例：田中マン" maxlength="20">
       <div style="display:flex;gap:8px;">
         <button class="btn-primary" style="margin:0;flex:1;" onclick="saveNameEdit()">保存する</button>
@@ -2542,7 +2545,7 @@ function renderIntroCard(){
   el.innerHTML = `<div class="card">
     <div class="section-title">👋 まずは自己紹介${_introEditing?'（編集）':''}</div>
     <div style="font-size:12px;color:var(--dim);margin-bottom:4px;line-height:1.7;">自己紹介は参加者全員に見えます。書ける範囲でOKです。</div>
-    <div class="intro-label">オープンチャットの名前</div>
+    <div class="intro-label">BANDの名前</div>
     <div class="intro-readonly">${escHtml(_me.bandName||'')}</div>
     <div class="intro-label">お住まいの都道府県<span class="req">必須</span></div>
     <select id="intro-pref" class="form-input" style="margin-bottom:0;"><option value="">選択してください</option>${opts(PREFS, v.pref)}</select>
@@ -3113,7 +3116,7 @@ function renderOrderCard(o, off){
     <input class="form-input" type="email" id="offer-email" value="${escHtml(o.sendEmail||o.loginEmail||'')}" autocomplete="off" style="margin-bottom:8px;">
     <input class="form-input" type="email" id="offer-email2" placeholder="確認のため、もう一度入力" autocomplete="off" style="margin-bottom:0;">
     <div class="intro-label">振込名義（カタカナ）<span class="req">必須</span></div>
-    <div class="warn-box">⚠️ 注意！ オープンチャットの名前と、銀行の振込名義が違うと、入金を確認できません。<br><strong>必ず、実際に振り込む口座の名義（カタカナ）を入力してください。</strong>振込のときも、ここに書いた名義のまま振り込んでください。</div>
+    <div class="warn-box">⚠️ 注意！ BANDの名前と、銀行の振込名義が違うと、入金を確認できません。<br><strong>必ず、実際に振り込む口座の名義（カタカナ）を入力してください。</strong>振込のときも、ここに書いた名義のまま振り込んでください。</div>
     <input class="form-input" type="text" id="offer-payer" maxlength="50" placeholder="例：タナカ タロウ" autocomplete="off" style="margin-bottom:12px;">
     <button class="btn-primary" id="offer-info-btn" onclick="submitOfferInfo()" style="margin-bottom:0;">振込の情報を送る</button>
     <div style="font-size:11px;color:var(--dim);margin-top:8px;line-height:1.7;">入力したメールアドレスに、入金の確認後、教材をお送りします。お振込みは、この入力のあとにお願いします。</div>
