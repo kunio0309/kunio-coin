@@ -1204,7 +1204,7 @@ async function loadUser(uid) {
     await loadServiceConfig();
     renderUseMenu();
     checkZoomAccessOnLoad(window._uid);
-    checkLpRightsOnLoad(window._uid);
+    checkLpRightsOnLoad(window._uid).then(openBuyFromUrl);
     checkEventAccessOnLoad(window._uid);
     loadCoinNotifications(window._uid);
     if (window.gachaHeader) window.gachaHeader();
@@ -1874,7 +1874,7 @@ window.selectUseItem = function(idx) {
     if (dateGrp) dateGrp.style.display = 'none';
     if (memoGrp) memoGrp.style.display = 'none';
   } else if (item.type === 'lp-tool') {
-    if (btn) btn.textContent = lpOwns(item) ? '🏢 営業ページ作成ツールを開く（購入済み）' : (myCouponsFor(item).length ? '🎫 割引券を使って申し込む' : '🏢 コインを使って申し込む');
+    if (btn) btn.textContent = lpOwns(item) ? '🏢 営業ページ作成ツールを開く（購入済み）' : (myCouponsFor(item).length ? '🎫 割引券を使って購入する' : '🏢 コインを使って購入する');
     if (dateGrp) dateGrp.style.display = 'none';
     if (memoGrp) memoGrp.style.display = 'none';
   } else if (item.type === 'event') {
@@ -2036,6 +2036,16 @@ function lpOwnedMap(data) {
   return { [data.itemId || 'lp-real-estate']: true };
 }
 function lpOwns(item) { return !!(item && (window._lpItems || {})[item.id]); }
+// 営業ページ作成ツールの「購入ページを開く」から来たとき（?buy=品目id）：「コインを使う」を、その品目を選んだ状態で開く
+function openBuyFromUrl() {
+  const id = new URLSearchParams(location.search).get('buy');
+  if (!id) return;
+  history.replaceState(null, '', location.pathname + location.hash);
+  const idx = USE_ITEMS.findIndex(i => i.id === id);
+  if (idx < 0 || !document.getElementById('use-select-' + idx)) { showToast('⚠️ このメニューは、いまは選べません'); return; }
+  openModal('modal-use'); selectUseItem(idx);
+  const el = document.getElementById('use-select-' + idx); if (el) el.scrollIntoView({ block: 'center' });
+}
 // 営業ページ作成ツール：利用権がある人だけトップにボタンを出す
 async function checkLpRightsOnLoad(uid) {
   try {
