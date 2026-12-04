@@ -1753,7 +1753,7 @@ function renderServiceToggles() {
     </div>` + USE_ITEMS.map(item => {
     const isOn = !_disabledServices.has(item.id);
     return `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);">
-      <div style="font-size:13px;">${item.icon} ${item.name}</div>
+      <div style="font-size:13px;">${item.icon} ${item.name}${item.soon ? '<br><span style="font-size:11px;color:var(--dim);">準備中（items.js の soon）：管理者にだけ見えています</span>' : ''}</div>
       <button onclick="toggleService('${item.id}')" style="padding:4px 16px;border-radius:20px;border:none;cursor:pointer;font-size:12px;font-weight:700;font-family:'Noto Sans JP',sans-serif;background:${isOn ? '#4caf50' : 'var(--d4)'};color:${isOn ? '#fff' : 'var(--dim)'};">${isOn ? 'ON' : 'OFF'}</button>
     </div>`;
   }).join('');
@@ -1804,7 +1804,9 @@ function renderUseMenu() {
   const kondanCard = document.getElementById('kondan-card');
   if (kondanCard) kondanCard.style.display = (rankKey === 'gold') ? 'flex' : 'none';
   // 安い順に並べる（要相談＝価格なしは一番下）
-  const sortedItems = USE_ITEMS.filter(item => (!item.rankOnly || item.rankOnly === rankKey) && !_disabledServices.has(item.id)).slice().sort(function(a, b) {
+  const isAdm = !!(window._userData && window._userData.isAdmin);
+  // "soon": true（準備中）の品目は、管理者にだけ見せる
+  const sortedItems = USE_ITEMS.filter(item => (!item.rankOnly || item.rankOnly === rankKey) && !_disabledServices.has(item.id) && (!item.soon || isAdm)).slice().sort(function(a, b) {
     const pa = a.prices ? a.prices[rankKey] : undefined;
     const pb = b.prices ? b.prices[rankKey] : undefined;
     if (pa === undefined && pb === undefined) return 0;
