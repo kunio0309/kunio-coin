@@ -1778,7 +1778,7 @@ const COUPON_FOR = { 'consult-30': ['mendanFree', 'mendan50'], 'youtube': ['ytmF
 const COUPON_FREE = ['mendanFree', 'tool100', 'ytmFree', 'mailFree'];
 function myCouponsFor(item) {
   let kinds = COUPON_FOR[item.id];
-  if (!kinds && item.type === 'lp-tool' && !window._lpOwned) kinds = ['tool100', 'tool50'];
+  if (!kinds && item.type === 'lp-tool' && !lpOwns(item)) kinds = ['tool100', 'tool50'];
   if (!kinds) return [];
   return (window._myCoupons || []).filter(c => kinds.includes(c.kind));
 }
@@ -1833,7 +1833,7 @@ function renderUseMenu() {
       if (firstIdx === -1) firstIdx = idx;
       const myPts = item.prices ? item.prices[rankKey] : undefined;
       const isZoomFreeGold = item.type === 'zoom' && rankKey === 'gold';
-      const myCostHtml = (item.type === 'lp-tool' && window._lpOwned)
+      const myCostHtml = (item.type === 'lp-tool' && lpOwns(item))
         ? '<div style="font-size:13px;font-weight:700;color:#4caf50;">✅ 購入済み</div>'
         : (myPts === undefined)
         ? '<div style="font-size:13px;font-weight:700;color:var(--gb);">要相談</div>'
@@ -1872,7 +1872,7 @@ window.selectUseItem = function(idx) {
     if (dateGrp) dateGrp.style.display = 'none';
     if (memoGrp) memoGrp.style.display = 'none';
   } else if (item.type === 'lp-tool') {
-    if (btn) btn.textContent = window._lpOwned ? '🏢 営業ページ作成ツールを開く（購入済み）' : (myCouponsFor(item).length ? '🎫 割引券を使って申し込む' : '🏢 コインを使って申し込む');
+    if (btn) btn.textContent = lpOwns(item) ? '🏢 営業ページ作成ツールを開く（購入済み）' : (myCouponsFor(item).length ? '🎫 割引券を使って申し込む' : '🏢 コインを使って申し込む');
     if (dateGrp) dateGrp.style.display = 'none';
     if (memoGrp) memoGrp.style.display = 'none';
   } else if (item.type === 'event') {
@@ -1942,7 +1942,8 @@ window.doUse = async function() {
   const lpItem = USE_ITEMS.find(i => i.id === itemId && i.type === 'lp-tool');
   if (lpItem) {
     const rightsSnap = await getDoc(doc(db, 'lp_rights', window._uid));
-    if (rightsSnap.exists()) { closeModal('modal-use'); await openLpTool(); return; }
+    // 業種ごとに「買ったか」を見る（不動産版だけ持っている人も、ほかの業種は買えるように）
+    if (lpOwnedMap(rightsSnap.exists() ? rightsSnap.data() : null)[lpItem.id]) { closeModal('modal-use'); await openLpTool(); return; }
     const rankKey = getMyRank();
     let pts = lpItem.prices[rankKey];
     const cp = await chooseCoupon(['tool50', 'tool100'], pts, lpItem.name);
@@ -2026,14 +2027,23 @@ async function doLpToolUse(item, couponId) {
   } catch(e) { showToast('⚠️ エラー: ' + e.message); }
 }
 
+// 買った営業ツール（業種ごと）。コイン係（api.php）と同じ読み方：items があればそれ、無ければ古い記録の itemId（無ければ不動産版）
+function lpOwnedMap(data) {
+  if (!data) return {};
+  if (data.items && typeof data.items === 'object') return Object.assign({}, data.items);
+  return { [data.itemId || 'lp-real-estate']: true };
+}
+function lpOwns(item) { return !!(item && (window._lpItems || {})[item.id]); }
 // 営業ページ作成ツール：利用権がある人だけトップにボタンを出す
 async function checkLpRightsOnLoad(uid) {
   try {
     const snap = await getDoc(doc(db, 'lp_rights', uid));
     const el = document.getElementById('lp-tool-banner');
     if (el) el.style.display = snap.exists() ? 'block' : 'none';
-    const was = window._lpOwned; window._lpOwned = snap.exists();
-    if (was !== window._lpOwned && window.renderUseMenu) window.renderUseMenu();
+    const was = JSON.stringify(window._lpItems || {});
+    window._lpItems = lpOwnedMap(snap.exists() ? snap.data() : null);
+    window._lpOwned = snap.exists();
+    if (was !== JSON.stringify(window._lpItems) && window.renderUseMenu) window.renderUseMenu();
   } catch(e) {}
 }
 
