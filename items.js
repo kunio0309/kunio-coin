@@ -14,6 +14,7 @@ window.USE_ITEMS = [
  { "id": "lp-shigyo", "icon": "🏢", "name": "営業ツール（税理士・司法書士向け）", "sub": "先生に配るチラシとページ、先生がお客様に渡すチラシとページを作成（初回のみコイン）", "prices": { "gold": 1000, "silver": 2000, "bronze": 3000 }, "type": "lp-tool", "soon": true},
  { "id": "lp-reform", "icon": "🏢", "name": "営業ツール（リフォーム業者向け）", "sub": "リフォーム会社・工務店に配るチラシとページ、業者さんがお客様に渡すチラシとページを作成（初回のみコイン）", "prices": { "gold": 1000, "silver": 2000, "bronze": 3000 }, "type": "lp-tool", "soon": true},
  { "id": "lp-sogi", "icon": "🕊️", "name": "営業ツール（葬儀社向け）", "sub": "葬儀社に配るチラシとページ、葬儀社がご遺族に渡すチラシとページを作成（初回のみコイン）", "prices": { "gold": 1000, "silver": 2000, "bronze": 3000 }, "type": "lp-tool", "soon": true},
+ { "id": "lp-kaitai", "icon": "🏗️", "name": "営業ツール（解体業者向け）", "sub": "解体業者に配るチラシと営業ページを作成（初回のみコイン）", "prices": { "gold": 1000, "silver": 2000, "bronze": 3000 }, "type": "lp-tool", "soon": true},
  { "id": "zoom-ebay-1101", "icon": "📹", "name": "ダイスケさんイーベイ勉強会（11/1）", "sub": "11/1(土) 20:00〜 Zoom参加", "prices": { "gold": 0, "silver": 1000, "bronze": 2000 }, "type": "zoom", "zoomEventId": "ebay-1101", "zoomExpiry": "2026-11-02"},
  { "id": "nijikai-1116", "icon": "🍻", "name": "11/16 二次会参加費", "sub": "11/16(日)｜ゼロコスト・リサイクラーズ: 2,200枚 ／ 卒業生: 4,400枚", "prices": { "gold": 2200, "silver": 2200, "bronze": 4400 }, "type": "event", "eventId": "nijikai-1116", "eventExpiry": "2026-11-16"}
 ];
