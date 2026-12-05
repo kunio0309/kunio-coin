@@ -88,12 +88,15 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
 .balance-num span{font-size:22px;margin-left:4px;color:var(--dim);}
 .balance-sub{font-size:11px;color:var(--dim);margin-top:4px;}
 .quick-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;}
-.qa-btn{background:var(--card);border:1px solid var(--border);border-radius:14px;
-  padding:14px;cursor:pointer;transition:all .2s;text-align:center;color:var(--text);}
-.qa-btn:hover,.qa-btn:active{border-color:var(--gb);background:var(--d3);}
-.qa-icon{font-size:24px;margin-bottom:6px;}
-.qa-label{font-size:12px;font-weight:700;}
-.qa-sub{font-size:10px;color:var(--dim);margin-top:2px;}
+/* トップの4つのボタン：ガチャとおそろいの金の縁と金の立体アイコン */
+.qa-btn{position:relative;overflow:hidden;border:1.5px solid transparent;border-radius:16px;height:118px;padding:0 10px 12px;cursor:pointer;text-align:center;color:var(--text);display:flex;flex-direction:column;justify-content:flex-end;
+  background:radial-gradient(ellipse 90% 70% at 50% 0%,rgba(255,213,79,.16),transparent 70%) padding-box,linear-gradient(160deg,#0f1a12,#070d09) padding-box,linear-gradient(140deg,#fff3c4,#c9a44c 30%,#5a4512 60%,#ffd54f) border-box;box-shadow:0 8px 20px -10px rgba(255,179,0,.4);transition:transform .15s}
+.qa-btn::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 40%,rgba(255,255,255,.14) 50%,transparent 60%);background-size:250% 100%;animation:qash 5s ease-in-out infinite;animation-delay:var(--d,0s);pointer-events:none}
+@keyframes qash{0%,60%{background-position:130% 0}100%{background-position:-130% 0}}
+.qa-btn:active{transform:scale(.97)}
+.qa-icon{position:absolute;left:50%;top:10px;transform:translateX(-50%);height:56px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.7))}
+.qa-label{position:relative;z-index:1;font-size:14px;font-weight:900;background:linear-gradient(180deg,#fff8e1,#ffd54f 55%,#c98a00);-webkit-background-clip:text;background-clip:text;color:transparent}
+.qa-sub{position:relative;z-index:1;font-size:10px;color:rgba(232,245,233,.7);margin-top:2px}
 
 /* 履歴 */
 .history-item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);}
@@ -512,10 +515,10 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
       <div style="font-size:11px;color:var(--dim);text-align:center;margin-top:6px;">お申し込み済みのため、コインは使いません</div>
     </div>
     <div class="quick-actions">
-      <div class="qa-btn" onclick="showScreen('buy')"><div class="qa-icon">💳</div><div class="qa-label">コイン購入</div><div class="qa-sub">KUNIOにご相談ください</div></div>
-      <div class="qa-btn" onclick="openModal('modal-use')"><div class="qa-icon">🎯</div><div class="qa-label">コインを使う</div><div class="qa-sub">面談・懇親会など</div></div>
-      <div class="qa-btn" onclick="showScreen('jobs')"><div class="qa-icon">🚛</div><div class="qa-label">片付け作業会</div><div class="qa-sub">募集を見る・参加</div></div>
-      <div class="qa-btn" onclick="openSendModal()"><div class="qa-icon">🎁</div><div class="qa-label">コインを送る</div><div class="qa-sub">メンバーへ贈る</div></div>
+      <div class="qa-btn" onclick="showScreen('buy')"><img class="qa-icon" src="qa/ic_buy.webp" alt=""><div class="qa-label">コイン購入</div><div class="qa-sub">KUNIOにご相談ください</div></div>
+      <div class="qa-btn" style="--d:.6s" onclick="openModal('modal-use')"><img class="qa-icon" src="qa/ic_use.webp" alt=""><div class="qa-label">コインを使う</div><div class="qa-sub">面談・懇親会など</div></div>
+      <div class="qa-btn" style="--d:1.2s" onclick="showScreen('jobs')"><img class="qa-icon" src="gacha/ic_truck.webp" alt=""><div class="qa-label">片付け作業会</div><div class="qa-sub">募集・参加でガチャ券</div></div>
+      <div class="qa-btn" style="--d:1.8s" onclick="openSendModal()"><img class="qa-icon" src="qa/ic_send.webp" alt=""><div class="qa-label">コインを送る</div><div class="qa-sub">メンバーへ贈る</div></div>
     </div>
 
 
