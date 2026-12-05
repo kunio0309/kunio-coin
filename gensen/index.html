@@ -283,8 +283,36 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
 .intro-cta .sub{font-size:13px;color:var(--text);line-height:1.7;margin-bottom:12px;}
 
 /* ── 源泉コイン：白い背景 ── */
+.board-chips .chip.done{background:linear-gradient(135deg,#1d3327,#0b130e)!important;border:1.5px solid #c9a23f!important;color:#f3dfa0!important;box-shadow:0 4px 14px rgba(20,30,20,.28),inset 0 0 0 1px rgba(243,223,160,.18);}
+.board-chips .chip.on{outline:3px solid #c9a23f;outline-offset:2px;}
+#board-chips .chip.on::before{content:"▶";font-size:11px;margin-right:7px;}
+@media (max-width:560px){#board-chips{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:10px;}#board-chips .chip{display:flex;align-items:center;width:100%;text-align:left;padding:13px 14px;font-size:14px;}#board-chips .chip .mark:first-of-type{margin-left:auto;}}
+.chip .mark{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:800;vertical-align:1px;}
+.mark-ok{background:linear-gradient(135deg,#f8e7ae,#c9a23f);color:#2a1d00;}
+.mark-no{background:#c62828;color:#fff;}
+.mark-end{background:#e4e0d4;color:#5c594f;}
+.mark-new{background:#1565c0;color:#fff;}
+.done-card{position:relative;overflow:hidden;padding:0 18px 18px!important;border-radius:18px!important;margin:16px 0!important;border:1px solid #b8923a!important;background:#fffdf7!important;box-shadow:0 0 0 3px #fffdf7,0 0 0 4px rgba(184,146,58,.55),0 18px 40px rgba(40,30,5,.18)!important;}
+.done-card::before{display:none;}
+.done-head{position:relative;overflow:hidden;display:flex;align-items:center;gap:16px;margin:0 -18px 14px;padding:22px 20px;background:radial-gradient(ellipse at 15% 0%,#2b4a39 0%,#13241b 45%,#080e0a 100%);border-bottom:2px solid #c9a23f;}
+.done-head::after,.news-card::after{content:"";position:absolute;top:-60%;bottom:-60%;width:70px;left:-120px;transform:rotate(20deg);background:linear-gradient(90deg,transparent,rgba(255,240,190,.28),transparent);animation:shine 4.5s ease-in-out infinite;pointer-events:none;}
+@keyframes shine{0%,55%{left:-120px;}85%,100%{left:115%;}}
+.done-seal{flex:0 0 auto;width:62px;height:62px;border-radius:50%;background:var(--coin-img) center/cover no-repeat;box-shadow:0 0 0 2px #e8cd78,0 0 0 5px rgba(232,205,120,.22),0 6px 18px rgba(0,0,0,.45);}
+.done-en{font-family:"Didot","Bodoni 72","Times New Roman",serif;font-size:11px;letter-spacing:.42em;color:#cdb56a;line-height:1.4;}
+.done-title,.news-title{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-weight:700;letter-spacing:.2em;background:linear-gradient(180deg,#fff6d2 10%,#e5c566 55%,#b88f2e);-webkit-background-clip:text;background-clip:text;color:transparent;}
+.done-title{font-size:25px;line-height:1.4;}
+.done-head .done-sub{font-size:12px;color:rgba(255,248,225,.75);font-weight:600;letter-spacing:.05em;}
+.done-head .btn-text{position:relative;z-index:1;color:#f3dfa0!important;margin:0;width:auto;}
+.news-card{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px;padding:20px 18px;border-radius:18px;border:1px solid #c9a23f;background:radial-gradient(ellipse at 15% 0%,#2b4a39 0%,#13241b 45%,#080e0a 100%);box-shadow:0 14px 34px rgba(20,30,20,.3);}
+.news-body{flex:1;min-width:180px;}
+.news-title{font-size:18px;letter-spacing:.08em;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere;}
+.news-sub{font-size:12px;color:rgba(255,248,225,.75);}
+.news-btn{position:relative;z-index:1;width:100%;font-family:inherit;font-size:15px;font-weight:800;letter-spacing:.1em;padding:13px;border:0;border-radius:999px;cursor:pointer;color:#2a1d00;background:linear-gradient(180deg,#fbeab0,#d9b54e 60%,#c19a36);box-shadow:0 4px 14px rgba(0,0,0,.35);}
+#user-tabbtn-board.has-news::after{content:" ●";color:#c62828;font-size:12px;}
+.kunio-reply{white-space:pre-wrap;background:#fff7dc!important;border-left-width:4px!important;font-size:14px!important;color:var(--text);}
 .seg{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 12px;}
 .seg-name{font-size:13px;font-weight:700;min-width:120px;}
+@media (max-width:560px){.seg .seg-name{flex-basis:100%;}.seg button{flex:1;}}
 .seg button{font-family:inherit;font-size:14px;font-weight:700;padding:11px 18px;border-radius:10px;border:2px solid #d5d1c4;background:#fff;color:#8a877d;cursor:pointer;}
 .seg button.sel::before{content:"✓ ";}
 .seg .seg-on.sel{background:#16834a;border-color:#16834a;color:#fff;}
@@ -380,6 +408,7 @@ body::before{background:radial-gradient(ellipse at 20% 0%,rgba(212,175,55,.10) 0
     <div id="user-tab-coin">
     <div id="offer-card"></div>
     <div id="perk-card"></div>
+    <div id="reply-news"></div>
     <div id="intro-nudge" style="display:none;"></div>
     <div id="event-card"></div>
     <div id="join-card"></div>
@@ -1706,6 +1735,7 @@ window.switchTab = function(group, name){
     if(btn)  btn.classList.toggle('active', n===name);
   });
   if(group==='user'  && name==='board') loadBoard();
+  if(group==='user'  && name==='coin') loadReplyNews();
   if(group==='admin' && name==='codes') loadCodes();
   if(group==='admin' && name==='posts'){ loadAdminPosts().then(()=>loadPerkAdmin()); }
   if(group==='admin' && name==='coin') loadAdminData();
@@ -2095,6 +2125,7 @@ function renderAssignAdmin(){
     : '<div style="font-size:12px;color:var(--dim);margin-bottom:10px;">まだ課題が登録されていません</div>';
   const ch = document.getElementById('admin-post-chips');
   if(ch) ch.innerHTML = chipsHtml(_adminFilter, 'setAdminFilter', true);
+  decorateAdminChips();
   applyAdminView();
 }
 // 選んだボタンに合わせて、出すカードを切り替える
@@ -2183,7 +2214,7 @@ window.deleteAssignment = async function(btn){
 // ── 課題ボード（共通の描画） ─────────────────────────
 function kunioReplyHtml(r){
   if(!r || !r.text) return '';
-  const t = String(r.text); const short = t.length>160 ? t.slice(0,160)+'…' : t;
+  const short = String(r.text);
   return `<div class="kunio-reply"><span class="tag">💬 KUNIOから返信<span class="when">${r.at?fmtDT(r.at):''}</span></span>${escHtml(short)}</div>`;
 }
 // 管理者の最新の返信を、投稿に写しておく（みんなの画面に自動で出すため）
@@ -2194,6 +2225,7 @@ async function syncKunioReply(postId){
       .sort((a,b)=>(a.createdAt?.seconds||0)-(b.createdAt?.seconds||0));
     const last = mine[mine.length-1];
     await updateDoc(doc(db,'seminar_posts',postId),{ kunioReply: last ? { text:last.text, at:last.createdAt||Timestamp.now() } : null });
+    const ap = (_adminPosts||[]).find(x=>x.id===postId); if(ap){ ap.kunioReply = last ? { text:last.text, at:last.createdAt||Timestamp.now() } : null; decorateAdminChips(); }
   }catch(e){}
 }
 function reactionBadge(r){
@@ -2421,6 +2453,86 @@ setInterval(()=>{
 document.getElementById('screen-admin').addEventListener('change', ()=>refreshOverviewSoon(1500));
 document.getElementById('screen-admin').addEventListener('click', e=>{ if(e.target.closest('.tab-btn, .btn-primary, .chip')) refreshOverviewSoon(2000); });
 
+// ── 参加者：KUNIOから返信が来たら知らせる（見たら消える。見たかどうかは、このスマホ／パソコンで覚える） ──
+const seenKey = ()=> 'gensen_seen_reply_' + (currentUser ? currentUser.uid : '');
+function seenReplies(){ try{ return JSON.parse(localStorage.getItem(seenKey())||'{}'); }catch(e){ return {}; } }
+const replyTime = p => (p.kunioReply && p.kunioReply.at && p.kunioReply.at.seconds) || (p.kunioReply ? 1 : 0);
+const isNewReply = (p, seen) => !!(p.kunioReply && p.kunioReply.text) && replyTime(p) > (seen[p.id]||0);
+function markSeen(list){
+  if(!list.length) return;
+  const seen = seenReplies(); list.forEach(p=>{ seen[p.id] = replyTime(p); });
+  try{ localStorage.setItem(seenKey(), JSON.stringify(seen)); }catch(e){}
+}
+const postKey = p => p.type==='intro' ? 'intro' : 'a:'+p.assignmentId;
+let _newsPosts = [];
+async function loadReplyNews(){
+  const el = document.getElementById('reply-news');
+  if(!el || !currentUser || !_me) return;
+  try{
+    const ps = await getDocs(query(collection(db,'seminar_posts'), where('uid','==',currentUser.uid), limit(300)));
+    const seen = seenReplies();
+    _newsPosts = ps.docs.map(d=>({id:d.id,...d.data()})).filter(p=>isNewReply(p, seen)).sort((a,b)=>replyTime(b)-replyTime(a));
+  }catch(e){ return; }
+  renderReplyNews();
+}
+function renderReplyNews(){
+  const el = document.getElementById('reply-news'); if(!el) return;
+  const n = _newsPosts.length;
+  const tab = document.getElementById('user-tabbtn-board'); if(tab) tab.classList.toggle('has-news', n>0);
+  el.innerHTML = n ? `<div class="news-card"><span class="done-seal"></span><div class="news-body">
+      <div class="done-en">NEW MESSAGE</div><div class="news-title">KUNIOから<wbr>返信があります</div>
+      <div class="news-sub">${escHtml(_newsPosts[0].type==='intro' ? '自己紹介' : (_newsPosts[0].assignmentTitle||'課題'))}への返信${n>1?'（ほかに'+(n-1)+'件）':''}</div></div>
+      <button type="button" class="news-btn" onclick="openReplyNews()">見てみましょう！</button></div>` : '';
+}
+window.openReplyNews = async function(){
+  const p = _newsPosts[0]; if(!p) return;
+  markSeen([p]); _newsPosts = _newsPosts.slice(1); renderReplyNews();
+  _boardFilter = postKey(p); window._showNewPost = false;
+  switchTab('user','board');
+  setTimeout(()=>{ const t = document.querySelector('#user-tab-board .post[data-id="'+CSS.escape(p.id)+'"] .kunio-reply'); if(t) t.scrollIntoView({ behavior:'smooth', block:'center' }); }, 1500);
+};
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) loadReplyNews(); });
+
+// ── 参加者：切り替えボタンに「提出済／未提出」を出す ──
+async function decorateBoardChips(){
+  if(!currentUser || !_me) return;
+  const uid = currentUser.uid;
+  let hasIntro = false, done = new Set(), mine = [];
+  try{
+    const [i, ps] = await Promise.all([ getDoc(doc(db,'seminar_posts','intro_'+uid)), getDocs(query(collection(db,'seminar_posts'), where('uid','==',uid), limit(300))) ]);
+    hasIntro = i.exists(); mine = ps.docs.map(d=>({id:d.id,...d.data()})); mine.forEach(x=>{ if(x.type!=='intro') done.add(x.assignmentId); });
+  }catch(e){ return; }
+  document.querySelectorAll('#board-chips .chip').forEach(c=>{
+    const k = c.dataset.k; const a = k.startsWith('a:') ? _assignments.find(x=>'a:'+x.id===k) : null;
+    const ok = k==='intro' ? hasIntro : !!(a && done.has(a.id));
+    const closed = k==='intro' ? window._introClosed===true : !!(a && a.closed);
+    c.querySelectorAll('.mark').forEach(m=>m.remove());
+    c.classList.toggle('done', ok);
+    const m = document.createElement('span');
+    m.className = 'mark ' + (ok ? 'mark-ok' : closed ? 'mark-end' : 'mark-no');
+    m.textContent = ok ? '✓ 提出済' : closed ? '受付終了' : '未提出';
+    c.appendChild(m);
+    if(k!==_boardFilter && mine.some(p=>postKey(p)===k && isNewReply(p, seenReplies()))){
+      const r = document.createElement('span'); r.className = 'mark mark-new'; r.textContent = '💬 返信'; c.appendChild(r);
+    }
+  });
+  // いま開いている回の返信は、画面に出ているので「見た」にする
+  const board = document.getElementById('user-tab-board');
+  if(board && board.offsetParent!==null) markSeen(mine.filter(p=>postKey(p)===_boardFilter && p.kunioReply));
+  loadReplyNews();
+}
+// ── 管理者：切り替えボタンに「件数・未返信」を出す ──
+function decorateAdminChips(){
+  document.querySelectorAll('#admin-post-chips .chip').forEach(c=>{
+    const k = c.dataset.k; if(!(k==='intro' || String(k).startsWith('a:'))) return;
+    const list = filterPosts(_adminPosts||[], k), wait = list.filter(p=>!p.kunioReply).length;
+    c.querySelectorAll('.mark').forEach(m=>m.remove());
+    const n = document.createElement('span'); n.className = 'mark mark-end'; n.textContent = list.length+'件'; c.appendChild(n);
+    if(wait){ const w = document.createElement('span'); w.className = 'mark mark-no'; w.textContent = '未返信 '+wait; c.appendChild(w); }
+    else if(list.length){ const w = document.createElement('span'); w.className = 'mark mark-ok'; w.textContent = '✓ 返信済'; c.appendChild(w); }
+  });
+}
+
 window.toggleComments = async function(btn, forAdmin){
   const post = btn.closest('.post'); const box = post.querySelector('.comments-box');
   if(box.style.display!=='none'){ box.style.display='none'; return; }
@@ -2507,6 +2619,7 @@ function renderBoard(){
   const feed = document.getElementById('board-feed');
   const cur = _assignments.find(a=>'a:'+a.id===_boardFilter);
   document.getElementById('board-chips').innerHTML = chipsHtml(_boardFilter, 'setBoardFilter', false);
+  decorateBoardChips();
   const claimed = window._claimedAssign || new Set();
   const rewardLine = (cur && !cur.closed && Number(cur.reward)>0 && !claimed.has(cur.id))
     ? `<div style="font-size:13px;font-weight:800;color:var(--gold);margin-top:8px;">🎁 提出すると、${Number(cur.reward).toLocaleString()}枚もらえます（初回のみ・10文字以上）</div>` : '';
@@ -2547,7 +2660,7 @@ function renderBoard(){
             ? '<div style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:10px;line-height:1.7;">✅ 提出できました。KUNIOが確認したあと、みんなに表示されます。それまでは、あなたにだけ見えています。</div>'
             : '<div style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:10px;line-height:1.7;">この投稿は、いま、ほかの人には表示されていません（KUNIOが確認中です）。内容に問題があれば、「✏️ 編集する」で直すか、「🗑 削除」をお願いします。</div>')
         : '';
-      mySub.innerHTML = `<div class="card"><div class="section-title">✅ あなたの提出（${escHtml(cur.title)}）</div>
+      mySub.innerHTML = `<div class="card done-card"><div class="done-head"><span class="done-seal"></span><div><div class="done-en">SUBMITTED</div><div class="done-title">提出済み</div><div class="done-sub">${escHtml(cur.title)}</div></div></div>
         ${hiddenNote}
         <div style="font-size:12px;color:var(--dim);margin-bottom:10px;line-height:1.7;">書き足したいときは、下の「✏️ 編集する」を押して、同じ文章に追記してください。</div>
         ${renderPost(mine[0], false)}
@@ -2631,10 +2744,8 @@ function renderIntroCard(){
   const el = document.getElementById('intro-card');
   if(!el || !_me) return;
   if(_myIntro && !_introEditing){
-    el.innerHTML = `<div class="intro-nudge" style="background:rgba(105,240,174,.05);">
-      <span style="font-size:22px;">✅</span>
-      <div style="flex:1;font-size:13px;line-height:1.6;"><strong>自己紹介は投稿済みです</strong><br><span style="color:var(--dim);font-size:11px;">下の「みんなの投稿」で見られます</span></div>
-      <button class="btn-text" onclick="editIntro()">✏️ 編集</button></div>`;
+    el.innerHTML = `<div class="card done-card"><div class="done-head" style="margin-bottom:0;"><span class="done-seal"></span><div style="flex:1;"><div class="done-en">SUBMITTED</div><div class="done-title">提出済み</div><div class="done-sub">自己紹介（下の「みんなの自己紹介」で見られます）</div></div>
+      <button class="btn-text" onclick="editIntro()">✏️ 編集</button></div></div>`;
     return;
   }
   if(!_myIntro){
@@ -2800,6 +2911,7 @@ window.saveIntroClosed = async function(){
 // コインタブの先頭に「まず自己紹介を」の案内（自己紹介が済むと消える）
 let _nudgeRunning = null;
 function refreshIntroNudge(){
+  loadReplyNews();
   if(_nudgeRunning) return _nudgeRunning;
   _nudgeRunning = _refreshIntroNudge().finally(()=>{ _nudgeRunning = null; });
   return _nudgeRunning;
@@ -2979,6 +3091,7 @@ window.setAdminFilter = function(k){ _adminFilter = k; renderAssignAdmin(); rend
 function renderAdminPosts(){
   const el = document.getElementById('admin-posts');
   document.getElementById('admin-post-chips').innerHTML = chipsHtml(_adminFilter, 'setAdminFilter', true);
+  decorateAdminChips();
   applyAdminView();
   const posts = filterPosts(_adminPosts, _adminFilter);
   const nPend = _adminPosts.filter(isPendingPost).length;
