@@ -294,6 +294,23 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
 .mark-new{background:#1565c0;color:#fff;}
 .done-card{position:relative;overflow:hidden;padding:0 18px 18px!important;border-radius:18px!important;margin:16px 0!important;border:1px solid #b8923a!important;background:#fffdf7!important;box-shadow:0 0 0 3px #fffdf7,0 0 0 4px rgba(184,146,58,.55),0 18px 40px rgba(40,30,5,.18)!important;}
 .done-card::before{display:none;}
+.done-card{scroll-margin-top:92px;}
+#intro-card{scroll-margin-top:92px;}
+.done-title{white-space:nowrap;}
+.done-card .done-head:last-child{margin-bottom:-18px!important;border-bottom:0;}
+.done-head .btn-text{position:absolute;right:14px;top:12px;z-index:2;}
+#submitted-pop{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(6,10,7,.74);animation:popfade .25s ease;}
+.pop-card{position:relative;overflow:hidden;width:100%;max-width:330px;text-align:center;padding:34px 24px 24px;border-radius:24px;border:1px solid #c9a23f;background:radial-gradient(ellipse at 50% 0%,#2f5240 0%,#13241b 48%,#070c09 100%);box-shadow:0 0 0 4px #070c09,0 0 0 5px rgba(201,162,63,.75),0 30px 70px rgba(0,0,0,.6);animation:poprise .5s cubic-bezier(.2,.9,.3,1.25);}
+.pop-card::after{content:"";position:absolute;top:-30%;bottom:-30%;width:80px;left:-140px;transform:rotate(20deg);background:linear-gradient(90deg,transparent,rgba(255,240,190,.22),transparent);animation:shine 3.2s ease-in-out infinite;pointer-events:none;}
+.pop-card .done-seal{display:block;width:112px;height:112px;margin:0 auto 20px;}
+.pop-card .done-title{font-size:32px;line-height:1.5;padding-left:.2em;}
+.pop-sub{font-size:13px;font-weight:700;color:rgba(255,248,225,.82);margin-bottom:12px;}
+.pop-coin{font-family:"Didot","Bodoni 72","Times New Roman",serif;font-size:36px;color:#f3dfa0;border-top:1px solid rgba(201,162,63,.5);border-bottom:1px solid rgba(201,162,63,.5);padding:8px 0;margin-bottom:14px;}
+.pop-coin small{font-size:14px;margin-left:4px;}
+.pop-note{font-size:12px;color:rgba(255,248,225,.75);margin-bottom:14px;}
+@keyframes popfade{from{opacity:0;}to{opacity:1;}}
+@keyframes poprise{from{opacity:0;transform:translateY(24px) scale(.92);}to{opacity:1;transform:none;}}
+@media (prefers-reduced-motion:reduce){#submitted-pop,.pop-card,.pop-card::after,.done-head::after,.news-card::after{animation:none!important;}}
 .done-head{position:relative;overflow:hidden;display:flex;align-items:center;gap:16px;margin:0 -18px 14px;padding:22px 20px;background:radial-gradient(ellipse at 15% 0%,#2b4a39 0%,#13241b 45%,#080e0a 100%);border-bottom:2px solid #c9a23f;}
 .done-head::after,.news-card::after{content:"";position:absolute;top:-60%;bottom:-60%;width:70px;left:-120px;transform:rotate(20deg);background:linear-gradient(90deg,transparent,rgba(255,240,190,.28),transparent);animation:shine 4.5s ease-in-out infinite;pointer-events:none;}
 @keyframes shine{0%,55%{left:-120px;}85%,100%{left:115%;}}
@@ -302,7 +319,7 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
 .done-title,.news-title{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-weight:700;letter-spacing:.2em;background:linear-gradient(180deg,#fff6d2 10%,#e5c566 55%,#b88f2e);-webkit-background-clip:text;background-clip:text;color:transparent;}
 .done-title{font-size:25px;line-height:1.4;}
 .done-head .done-sub{font-size:12px;color:rgba(255,248,225,.75);font-weight:600;letter-spacing:.05em;}
-.done-head .btn-text{position:relative;z-index:1;color:#f3dfa0!important;margin:0;width:auto;}
+.done-head .btn-text{color:#f3dfa0!important;margin:0;width:auto;}
 .news-card{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px;padding:20px 18px;border-radius:18px;border:1px solid #c9a23f;background:radial-gradient(ellipse at 15% 0%,#2b4a39 0%,#13241b 45%,#080e0a 100%);box-shadow:0 14px 34px rgba(20,30,20,.3);}
 .news-body{flex:1;min-width:180px;}
 .news-title{font-size:18px;letter-spacing:.08em;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere;}
@@ -494,8 +511,8 @@ body::before{background:radial-gradient(ellipse at 20% 0%,rgba(212,175,55,.10) 0
     </div><!-- /user-tab-coin -->
 
     <div id="user-tab-board" style="display:none;">
-      <div id="intro-card"></div>
       <div id="board-chips" class="board-chips"></div>
+      <div id="intro-card"></div>
       <div id="board-empty-note"></div>
       <div id="day-wrap" style="display:none;">
       <div id="board-notice"></div>
@@ -2453,6 +2470,25 @@ setInterval(()=>{
 document.getElementById('screen-admin').addEventListener('change', ()=>refreshOverviewSoon(1500));
 document.getElementById('screen-admin').addEventListener('click', e=>{ if(e.target.closest('.tab-btn, .btn-primary, .chip')) refreshOverviewSoon(2000); });
 
+// ── 参加者：提出した瞬間に「提出済み」を大きく出す。閉じると、提出済みのカードが見える位置へ ──
+function scrollToDone(){
+  const c = [...document.querySelectorAll('#user-tab-board .done-card')].find(e=>e.offsetParent!==null);
+  if(c) c.scrollIntoView({ behavior:'smooth', block:'start' });
+}
+function showSubmitted(title, coins, waiting){
+  const old = document.getElementById('submitted-pop'); if(old) old.remove();
+  const el = document.createElement('div'); el.id = 'submitted-pop'; el.setAttribute('role','dialog');
+  el.innerHTML = `<div class="pop-card"><span class="done-seal"></span>
+    <div class="done-en">SUBMITTED</div><div class="done-title">提出済み</div>
+    <div class="pop-sub">${escHtml(title)}</div>
+    ${coins>0 ? `<div class="pop-coin">＋${coins.toLocaleString()}<small>枚</small></div>` : ''}
+    ${waiting ? '<div class="pop-note">KUNIOが確認したあと、みんなに表示されます</div>' : ''}
+    <button type="button" class="news-btn">OK</button></div>`;
+  el.querySelector('button').onclick = ()=>{ el.remove(); scrollToDone(); };
+  document.body.appendChild(el);
+  setTimeout(scrollToDone, 200);
+}
+
 // ── 参加者：KUNIOから返信が来たら知らせる（見たら消える。見たかどうかは、このスマホ／パソコンで覚える） ──
 const seenKey = ()=> 'gensen_seen_reply_' + (currentUser ? currentUser.uid : '');
 function seenReplies(){ try{ return JSON.parse(localStorage.getItem(seenKey())||'{}'); }catch(e){ return {}; } }
@@ -2862,9 +2898,11 @@ window.submitIntro = async function(){
     showToast(_introEditing ? '✅ 自己紹介を更新しました'
       : (gotBonus>0 ? `✅ 自己紹介を投稿しました！ +${gotBonus.toLocaleString()}枚` : '✅ 自己紹介を投稿しました'));
     if(gotBonus>0){ playCoinSound(); await refreshMyCoins(); }
+    const wasEdit = _introEditing;
     _introEditing = false;
     await loadBoard();
     refreshIntroNudge();
+    if(!wasEdit) showSubmitted('自己紹介', gotBonus, false);
   }catch(e){
     showToast('送信できませんでした：'+(e.code||e.message));
     btn.disabled = false; btn.textContent = _introEditing ? '変更を保存する' : '自己紹介を投稿する';
@@ -2937,7 +2975,7 @@ async function _refreshIntroNudge(){
     if(!introClosed) cards.push(`<div class="intro-cta">
       <div class="big">${bonus>0 ? `👋 自己紹介を書いてください！<br>コインが ${bonus.toLocaleString()}枚 もらえます` : '👋 まずは自己紹介を書いてください！'}</div>
       <div class="sub">みんなに読んでもらえます。KUNIOから返信がもらえることもあります。<br>書き終わると、すぐにコインが入ります。</div>
-      <button class="btn-primary" onclick="switchTab('user','board')" style="margin-bottom:0;">自己紹介を書く</button></div>`);
+      <button class="btn-primary" onclick="goAssignment('intro')" style="margin-bottom:0;">自己紹介を書く</button></div>`);
   }
   // ② 合言葉・③ 課題：回（DAY1セミナーなど）ごとに、1枚のカードにまとめる
   try{
@@ -3043,6 +3081,7 @@ window.submitPost = async function(){
     document.getElementById('post-link').value = '';
     await loadBoard();
     refreshIntroNudge();
+    showSubmitted(chosen.title, getsBonus ? reward : 0, !!chosen.approval);
   }catch(e){ showToast('投稿できませんでした：'+(e.code||e.message)); }
   finally{ btn.disabled = false; btn.textContent = '投稿する'; }
 };
