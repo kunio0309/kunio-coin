@@ -558,7 +558,7 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
       <button onclick="showScreen('jobs')" style="background:var(--d3);border:1px solid var(--border);border-radius:50%;width:38px;height:38px;color:var(--text);font-size:18px;cursor:pointer;flex-shrink:0;">‹</button>
       <div style="font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:3px;color:var(--gb);">作業会を募集する</div>
     </div>
-    <div style="background:rgba(105,240,174,.06);border:1px solid rgba(105,240,174,.2);border-radius:12px;padding:12px 14px;margin-bottom:18px;font-size:12px;color:var(--dim);">💰 報酬の目安：1日作業 5,000枚〜　半日・短時間作業 3,000枚〜
+    <div style="background:rgba(105,240,174,.06);border:1px solid rgba(105,240,174,.2);border-radius:12px;padding:12px 14px;margin-bottom:18px;font-size:12px;color:var(--dim);">💰 報酬の目安：1日作業 5,000枚〜　半日・短時間作業 3,000枚〜（100枚から自由に決められます）<br>🎟 参加した人にはKUNIOからガチャ券1枚、開催した人には1,000枚＋集まった人数分のガチャ券のプレゼントがあります
     個別で特に働く方や車を使う場合は別途相談をおすすめします</div>
     <div class="form-group"><label class="form-label">📍 タイトル・場所</label><input class="form-input" type="text" placeholder="例：千葉市遺品整理、埼玉県川口市片付け"/></div>
     <div class="form-group">
@@ -577,7 +577,7 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
     <div class="form-group"><label class="form-label">⏱️ 作業時間</label>
       <select class="form-select"><option>2時間程度</option><option>半日（3〜4時間）</option><option selected>1日（5〜8時間）</option><option>2日以上</option></select></div>
     <div class="form-group">
-      <label class="form-label">💰 報酬コイン（下限5,000pt）</label>
+      <label class="form-label">💰 報酬コイン（1人あたり・100枚から）</label>
       <input class="form-input" id="reward-pt" type="number" placeholder="例：5000" min="100" step="100" oninput="updateReward(this.value)"/>
       <div id="reward-preview" style="font-size:12px;color:var(--gb);margin-top:6px;min-height:18px;"></div>
     </div>
@@ -1377,7 +1377,7 @@ async function approveJobPost(jobId, posterUid) {
   if (!confirm('この作業会を承認しますか？')) return;
   try {
     await window._updateDoc(window._doc(window._db, 'jobs', jobId), { status: 'active' });
-    showToast('✅ 承認しました！参加者にコインを配布した時点で、開催者に1,000枚のボーナスが付きます');
+    showToast('✅ 承認しました！報酬を配った時点で、開催者に1,000枚＋人数分のガチャ券、参加者にガチャ券1枚が付きます');
     loadPendingJobs();
     loadAdminYT();
     loadHomeJobs();
@@ -3382,7 +3382,7 @@ function selPickup(val) {
 }
 function updateReward(v) {
   const el=document.getElementById('reward-preview');
-  if(!v||v<5000){el.textContent=v&&v<5000?'⚠️ 下限は5,000ptです':'';el.style.color='var(--red)';return;}
+  if(!v||v<100){el.textContent=v&&v<100?'⚠️ 100枚以上にしてください':'';el.style.color='var(--red)';return;}
   el.textContent=parseInt(v).toLocaleString()+'枚 を付与';el.style.color='var(--gb)';
 }
 const YT_COST = { gold: 10000, silver: 10000, bronze: 20000 };
@@ -3641,7 +3641,7 @@ async function applyJob() {
       createdAt: window._ts ? window._ts() : new Date()
     });
     closeModal('modal-apply');
-    showToast('✅ 参加申込しました！KUNIOの承認をお待ちください', 1000);
+    showToast('✅ 参加申込しました！くわしいことは開催者の連絡先（携帯・LINE）で確認してください', 1000);
   } catch(e) {
     showToast('⚠️ エラー: ' + e.message);
   }
@@ -3904,13 +3904,13 @@ async function confirmDistribute() {
       return;
     }
   } catch(e) { showToast('⚠️ エラー: ' + e.message); return; }
-  if (!confirm('開催者の残高から ' + checked.length + '名に ' + currentDistributeJob.reward.toLocaleString() + '枚ずつ(計' + totalNeeded.toLocaleString() + '枚)支払います。開催してくれたお礼にKUNIOから1,000枚のボーナスも付きます。よろしいですか？')) return;
+  if (!confirm('開催者の残高から ' + checked.length + '名に ' + currentDistributeJob.reward.toLocaleString() + '枚ずつ(計' + totalNeeded.toLocaleString() + '枚)支払います。開催してくれたお礼にKUNIOから1,000枚とガチャ券' + checked.length + '枚、参加した人にもガチャ券1枚ずつが付きます。よろしいですか？')) return;
   try {
     // 参加者への支払い・開催ボーナス・配布済みの印は、コイン係がまとめて行う
     const uids = Array.prototype.map.call(checked, function(c) { return c.dataset.uid; });
     await window._coinApi('distribute', { jobId: currentDistributeJob.id, uids: uids });
     closeModal('modal-distribute');
-    showToast('✅ 配布しました！開催者ボーナス+1,000枚も付与されました', 1000);
+    showToast('✅ 配布しました！開催者ボーナス+1,000枚とガチャ券' + checked.length + '枚も付きました', 1000);
     if (window._loadUser) await window._loadUser(window._uid);
     loadJobs();
     if (window.loadHomeJobs) window.loadHomeJobs();
