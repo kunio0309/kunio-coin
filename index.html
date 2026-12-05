@@ -729,6 +729,11 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
       <button class="btn-secondary" onclick="loadGachaLog()">📋 だれが回したかを見る</button>
       <div id="gacha-log" style="margin-top:8px;"></div>
     </div>
+    <div class="section-title">● 🏢 営業ツールを持っている人（管理者だけ）</div>
+    <div class="admin-card">
+      <button class="btn-secondary" onclick="loadToolOwners()">📋 だれがどのツールを持っているかを見る</button>
+      <div id="tool-owners" style="margin-top:8px;"></div>
+    </div>
     <div class="section-title">● サービス公開設定</div>
     <div class="admin-card" id="admin-services"><div style="text-align:center;color:var(--dim);font-size:12px;padding:8px;">読み込み中...</div></div>
     <div class="section-title">● 振込申請 確認待ち</div>
@@ -2589,6 +2594,52 @@ window.loadGachaLog = async function() {
       body.textContent = '→ ' + (g.summary || '') + (g.coins ? '（コイン計 ' + Number(g.coins).toLocaleString() + '枚' + (g.bonus ? '・うちボーナス ' + Number(g.bonus).toLocaleString() + '枚' : '') + '）' : '');
       row.append(head, body); el.appendChild(row); });
   } catch (e) { el.innerHTML = '<div style="color:var(--red);font-size:12px;">読み込めませんでした</div>'; console.error(e); }
+};
+// 管理者：営業ツールを持っている人の一覧（ボタンを押したときだけ読む）。無料券で買った人も出る
+window.loadToolOwners = async function() {
+  const el = document.getElementById('tool-owners'); if (!el) return;
+  el.innerHTML = '<div style="color:var(--dim);font-size:12px;">読み込み中...</div>';
+  const short = id => { const it = USE_ITEMS.find(i => i.id === id); return it ? it.name.replace(/^営業ツール（/, '').replace(/向け）$/, '') : id; };
+  const ymd = t => t ? (t.getMonth() + 1) + '/' + t.getDate() : '';
+  try {
+    const [rs, us] = await Promise.all([getDocs(collection(db, 'lp_rights')), getDocs(collection(db, 'users'))]);
+    const users = {}; us.forEach(d => users[d.id] = d.data());
+    const rows = rs.docs.filter(d => d.id !== window._uid).map(d => {
+      const r = d.data(), items = r.items ? Object.keys(r.items).filter(k => r.items[k]) : [r.itemId || 'lp-real-estate'];
+      const t = r.grantedAt && r.grantedAt.toDate ? r.grantedAt.toDate() : null;
+      return { uid: d.id, u: users[d.id] || {}, items, t };
+    }).sort((a, b) => (b.t ? b.t.getTime() : 0) - (a.t ? a.t.getTime() : 0));
+    if (!rows.length) { el.innerHTML = '<div style="color:var(--dim);font-size:12px;">まだだれも持っていません</div>'; return; }
+    // 払い方（コイン何枚／無料券／半額券）は、その人の記録の「営業ツール（…）」から読む
+    const pays = {};
+    await Promise.all(rows.map(async x => {
+      try {
+        const tx = await getDocs(query(collection(db, 'transactions'), where('userId', '==', x.uid)));
+        pays[x.uid] = tx.docs.map(d => d.data()).filter(t => String(t.description || '').startsWith('営業ツール（'))
+          .map(t => { const s = String(t.description); const tt = t.createdAt && t.createdAt.toDate ? t.createdAt.toDate() : null;
+            const how = s.includes('100%割引券') ? '無料券' : s.includes('50%割引券') ? '半額券＋' + Math.abs(Number(t.points || 0)).toLocaleString() + '枚' : Math.abs(Number(t.points || 0)).toLocaleString() + '枚';
+            return { name: s.replace(/^営業ツール（/, '').replace(/向け）.*$/, ''), how, t: tt }; })
+          .sort((a, b) => (a.t ? a.t.getTime() : 0) - (b.t ? b.t.getTime() : 0));
+      } catch (e) { pays[x.uid] = null; }
+    }));
+    const cnt = {}; rows.forEach(x => x.items.forEach(i => cnt[i] = (cnt[i] || 0) + 1));
+    el.innerHTML = '';
+    const sum = document.createElement('div'); sum.style.cssText = 'font-size:12px;color:var(--gold);font-weight:700;padding:4px 2px 8px;line-height:1.7;';
+    sum.textContent = '合計 ' + rows.length + '人　｜　' + Object.keys(cnt).map(k => short(k) + ' ' + cnt[k] + '人').join('・');
+    el.appendChild(sum);
+    rows.forEach(x => {
+      const row = document.createElement('div'); row.style.cssText = 'padding:8px 2px;border-bottom:1px solid var(--border);font-size:12px;line-height:1.7;';
+      const head = document.createElement('div'); head.style.fontWeight = '700';
+      const rk = RANK_INFO[x.u.rank] ? RANK_INFO[x.u.rank].label : '';
+      head.textContent = (x.u.name || '（名前なし）') + (rk ? '　' + rk : '');
+      const body = document.createElement('div'); body.style.color = 'var(--dim)';
+      const p = pays[x.uid];
+      body.textContent = p && p.length
+        ? p.map(y => '・' + y.name + '　' + ymd(y.t) + '　' + y.how).join('\n')
+        : '・' + x.items.map(short).join('・') + (x.t ? '　' + ymd(x.t) + 'から' : '') + (p === null ? '（払い方は読めませんでした）' : '');
+      body.style.whiteSpace = 'pre-line';
+      row.append(head, body); el.appendChild(row); });
+  } catch (e) { el.innerHTML = '<div style="color:var(--red);font-size:12px;">読み込めませんでした（' + (e.code || e.message || '') + '）</div>'; console.error(e); }
 };
 // ガチャ券が当たったら、券の絵が「キラーン」と出てくる
 const GACHA_TK = { tk1: 1, tk2: 2, tk3: 3, tk5: 5, tk10: 10 };
