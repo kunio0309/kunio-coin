@@ -96,6 +96,23 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
 .qa-btn:active{transform:scale(.97)}
 .qa-icon{position:absolute;left:50%;top:10px;transform:translateX(-50%);height:56px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.7))}
 .qa-label{position:relative;z-index:1;font-size:14px;font-weight:900;background:linear-gradient(180deg,#fff8e1,#ffd54f 55%,#c98a00);-webkit-background-clip:text;background-clip:text;color:transparent}
+.qa-btn{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.qa-label.qa-long{font-size:12.5px;white-space:nowrap}
+.qa-tip{position:fixed;z-index:3000;max-width:260px;background:#fffdf3;color:#2a2200;border:2px solid #ffd54f;border-radius:12px;padding:10px 12px;font-size:12px;line-height:1.6;font-weight:700;box-shadow:0 8px 20px rgba(0,0,0,.55);pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .15s,transform .15s}
+.qa-tip.show{opacity:1;transform:none}
+.qa-tip b{color:#8a5a00}
+.qa-tip::after{content:"";position:absolute;left:var(--ax,50%);margin-left:-8px;border:8px solid transparent}
+.qa-tip.up::after{top:100%;border-top-color:#ffd54f}
+.qa-tip.down::after{bottom:100%;border-bottom-color:#ffd54f}
+.pz-kinds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pz-k{border:1.5px solid var(--border);border-radius:12px;padding:10px 4px;text-align:center;font-size:12px;font-weight:700;background:var(--d3);color:var(--text);cursor:pointer;font-family:inherit}
+.pz-k i{font-style:normal;font-size:22px;display:block}
+.pz-k small{display:block;font-size:10px;color:var(--dim);font-weight:400}
+.pz-k.on{border-color:#ffd54f;background:rgba(255,213,79,.1);color:#ffd54f}
+.pz-k:disabled{opacity:.4;cursor:default}
+.pz-it{display:flex;align-items:center;gap:10px;width:100%;border:1.5px solid var(--border);border-radius:12px;padding:10px;margin-bottom:6px;font-size:13px;font-weight:700;background:var(--d3);color:var(--text);cursor:pointer;font-family:inherit;text-align:left}
+.pz-it small{margin-left:auto;font-size:11px;color:var(--dim)}
+.pz-it.on{border-color:#ffd54f;background:rgba(255,213,79,.1)}
 .qa-sub{position:relative;z-index:1;font-size:10px;color:rgba(232,245,233,.7);margin-top:2px}
 
 /* 履歴 */
@@ -515,10 +532,10 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
       <div style="font-size:11px;color:var(--dim);text-align:center;margin-top:6px;">お申し込み済みのため、コインは使いません</div>
     </div>
     <div class="quick-actions">
-      <div class="qa-btn" onclick="showScreen('buy')"><img class="qa-icon" src="qa/ic_buy.webp" alt=""><div class="qa-label">コイン購入</div><div class="qa-sub">KUNIOにご相談ください</div></div>
-      <div class="qa-btn" style="--d:.6s" onclick="openModal('modal-use')"><img class="qa-icon" src="qa/ic_use.webp" alt=""><div class="qa-label">コインを使う</div><div class="qa-sub">面談・懇親会など</div></div>
-      <div class="qa-btn" style="--d:1.2s" onclick="showScreen('jobs')"><img class="qa-icon" src="gacha/ic_truck.webp" alt=""><div class="qa-label">片付け作業会</div><div class="qa-sub">募集・参加でガチャ券</div></div>
-      <div class="qa-btn" style="--d:1.8s" onclick="openSendModal()"><img class="qa-icon" src="qa/ic_send.webp" alt=""><div class="qa-label">コインを送る</div><div class="qa-sub">メンバーへ贈る</div></div>
+      <div class="qa-btn" data-tip="コインがほしいときは、<b>KUNIOにご相談</b>ください。" onclick="showScreen('buy')"><img class="qa-icon" src="qa/ic_buy.webp" alt=""><div class="qa-label">コイン購入</div><div class="qa-sub">KUNIOにご相談ください</div></div>
+      <div class="qa-btn" style="--d:.6s" data-tip="コインで、<b>営業ツール</b>や、面談・懇親会などの<b>サービス</b>を購入できます。" onclick="openModal('modal-use')"><img class="qa-icon" src="qa/ic_use.webp" alt=""><div class="qa-label">コインを使う</div><div class="qa-sub">ツール・面談・懇親会など</div></div>
+      <div class="qa-btn" style="--d:1.2s" data-tip="片付けの募集をすると、KUNIOから<b>ボーナスコインやガチャ券</b>がもらえます。手伝ってくれたメンバーに、コインを配ることもできます。" onclick="showScreen('jobs')"><img class="qa-icon" src="gacha/ic_truck.webp" alt=""><div class="qa-label">片付け作業会</div><div class="qa-sub">募集・参加でガチャ券</div></div>
+      <div class="qa-btn" style="--d:1.8s" data-tip="お礼やお祝いに、メンバーへ<b>コイン・ガチャ券・持っている権利</b>（二次会 無料券・懇親会 参加権など）をプレゼントできます。" onclick="openSendModal()"><img class="qa-icon" src="qa/ic_send.webp" alt=""><div class="qa-label qa-long">メンバーにプレゼント</div><div class="qa-sub">コイン・ガチャ券・権利</div></div>
     </div>
 
 
@@ -909,7 +926,7 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
     <button class="modal-close" onclick="closeModal('modal-buy-stop')">✕</button>
     <div class="modal-title">💳 コインの購入について</div>
     <p style="font-size:14px;line-height:1.9;margin:0 0 16px;">コインの購入は、いま受付を止めています。<br>ご希望の方は、<b style="color:var(--gold);">KUNIO にご相談ください</b>。</p>
-    <p style="font-size:12px;line-height:1.8;color:var(--dim);margin:0 0 16px;">持っているコインは、これまでどおり使えます（コインを使う・ガチャ・コインを送る）。</p>
+    <p style="font-size:12px;line-height:1.8;color:var(--dim);margin:0 0 16px;">持っているコインは、これまでどおり使えます（コインを使う・ガチャ・メンバーにプレゼント）。</p>
     <button class="btn-secondary" onclick="closeModal('modal-buy-stop')" style="width:100%;">閉じる</button>
   </div>
 </div>
@@ -1065,20 +1082,36 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
 <div class="modal-overlay" id="modal-send" onclick="closeModal('modal-send',event)">
   <div class="modal">
     <button class="modal-close" onclick="closeModal('modal-send')">✕</button>
-    <div class="modal-title">🎁 コインを送る</div>
+    <div class="modal-title">🎁 メンバーにプレゼント</div>
     <div class="form-group">
-      <label class="form-label">送り先</label>
+      <label class="form-label">だれに</label>
       <select class="form-select" id="send-to-uid">
         <option value="">読み込み中...</option>
       </select>
     </div>
     <div class="form-group">
+      <label class="form-label">何をプレゼントする？</label>
+      <div class="pz-kinds">
+        <button type="button" class="pz-k on" data-k="coin" onclick="pzKind('coin')"><i>🪙</i>コイン<small id="pz-n-coin"></small></button>
+        <button type="button" class="pz-k" data-k="ticket" onclick="pzKind('ticket')"><i>🎟</i>ガチャ券<small id="pz-n-ticket"></small></button>
+        <button type="button" class="pz-k" data-k="coupon" onclick="pzKind('coupon')"><i>🎫</i>券・権利<small id="pz-n-coupon"></small></button>
+      </div>
+    </div>
+    <div class="form-group" id="pz-ticket" hidden>
+      <label class="form-label">ガチャ券の枚数</label>
+      <input class="form-input" id="pz-ticket-n" type="number" min="1" value="1"/>
+    </div>
+    <div class="form-group" id="pz-coupon" hidden>
+      <label class="form-label">どれをあげる？（持っているものだけ出ます）</label>
+      <div id="pz-coupon-list"></div>
+    </div>
+    <div class="form-group pz-coin">
       <label class="form-label">枚数</label>
       <input class="form-input" id="send-pts" type="number" placeholder="例：1000" min="1" oninput="updateSendPreview(this.value)"/>
       <div id="send-preview" style="font-size:12px;color:var(--gb);margin-top:6px;min-height:18px;"></div>
     </div>
-    <div class="form-group">
-      <label class="form-label">メッセージ（任意）</label>
+    <div class="form-group pz-coin">
+      <label class="form-label">メッセージ（なくてもOK）</label>
       <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
         <button onclick="setSendMsg('勉強会参加')" style="padding:5px 10px;border-radius:20px;border:1px solid var(--border);background:var(--d3);color:var(--dim);font-size:11px;cursor:pointer;font-family:'Noto Sans JP',sans-serif;">勉強会参加</button>
         <button onclick="setSendMsg('ウォーキング1ヶ月達成')" style="padding:5px 10px;border-radius:20px;border:1px solid var(--border);background:var(--d3);color:var(--dim);font-size:11px;cursor:pointer;font-family:'Noto Sans JP',sans-serif;">ウォーキング達成</button>
@@ -1088,10 +1121,10 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
       </div>
       <input class="form-input" id="send-msg" type="text" placeholder="または自由入力してください"/>
     </div>
-    <div style="font-size:11px;color:var(--dim);margin-bottom:12px;padding:10px;background:rgba(0,0,0,.2);border-radius:8px;line-height:1.8;">
-      📌 送ったコインは相手の残高にすぐ反映されます<br>
+    <div id="pz-note" style="font-size:11px;color:var(--dim);margin-bottom:12px;padding:10px;background:rgba(0,0,0,.2);border-radius:8px;line-height:1.8;">
+      📌 送ったコインは相手の残高にすぐ反映されます
     </div>
-    <button class="btn-primary" onclick="doSend()">送る</button>
+    <button class="btn-primary" id="pz-go" onclick="doPresent()">🎁 プレゼントする</button>
     <button class="btn-secondary" onclick="closeModal('modal-send')">キャンセル</button>
   </div>
 </div>
@@ -3451,7 +3484,70 @@ function selectPlan(pt,price) { showToast('⏳ ただいま準備中です。ご
 // 送るボタンを専用関数で処理
 window.openSendModal = function() {
   loadSendMembers();
+  pzKind('coin');
   openModal('modal-send');
+  pzCounts();
+};
+// プレゼント：持っている数を出す
+let pzSel = 'coin', pzCoupon = null;
+async function pzCounts() {
+  const u = window._userData || {};
+  document.getElementById('pz-n-coin').textContent = '残高 ' + Number(u.points || 0).toLocaleString() + '枚';
+  document.getElementById('pz-n-ticket').textContent = '持っている ' + Number(u.gachaTickets || 0) + '枚';
+  document.getElementById('pz-n-coupon').textContent = '読み込み中';
+  const list = (window.loadMyCoupons ? await window.loadMyCoupons() : null) || window._myCoupons || [];
+  document.getElementById('pz-n-coupon').textContent = '持っている ' + list.length + 'つ';
+  if (pzSel === 'coupon') pzCouponList();
+}
+window.pzKind = function(k) {
+  pzSel = k;
+  document.querySelectorAll('#modal-send .pz-k').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+  document.querySelectorAll('#modal-send .pz-coin').forEach(e => e.hidden = k !== 'coin');
+  document.getElementById('pz-ticket').hidden = k !== 'ticket';
+  document.getElementById('pz-coupon').hidden = k !== 'coupon';
+  document.getElementById('pz-note').textContent = k === 'coin' ? '📌 送ったコインは相手の残高にすぐ反映されます' : '📌 あげたあとは取り消せません。相手にはお知らせが届きます';
+  if (k === 'ticket') { const t = Number((window._userData || {}).gachaTickets || 0), n = document.getElementById('pz-ticket-n'); n.max = Math.max(t, 1); }
+  if (k === 'coupon') pzCouponList();
+};
+function pzCouponList() {
+  const el = document.getElementById('pz-coupon-list'), list = window._myCoupons || [];
+  el.innerHTML = ''; pzCoupon = null;
+  if (!list.length) { el.innerHTML = '<div style="color:var(--dim);font-size:12px;padding:8px 2px;">持っている券・権利はありません（ガチャで当たると、ここに出ます）</div>'; return; }
+  const groups = {}; list.forEach(c => { const key = c.label || c.kind; (groups[key] = groups[key] || []).push(c); });
+  Object.entries(groups).forEach(([label, arr]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'pz-it';
+    const t = document.createElement('span'); t.textContent = '🎫 ' + label; const s = document.createElement('small'); s.textContent = arr.length + '枚';
+    b.append(t, s);
+    b.onclick = () => { el.querySelectorAll('.pz-it').forEach(x => x.classList.remove('on')); b.classList.add('on'); pzCoupon = arr[0]; };
+    el.appendChild(b);
+  });
+}
+// プレゼントする（コイン・ガチャ券・券）
+window.doPresent = async function() {
+  if (pzSel === 'coin') return doSend();
+  const sel = document.getElementById('send-to-uid'), toUid = sel.value;
+  const toName = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : '相手';
+  if (!toUid) { showToast('⚠️ だれにあげるか選んでください'); return; }
+  const btn = document.getElementById('pz-go');
+  if (pzSel === 'ticket') {
+    const have = Number((window._userData || {}).gachaTickets || 0), n = parseInt(document.getElementById('pz-ticket-n').value, 10);
+    if (have < 1) { showToast('⚠️ ガチャ券を持っていません'); return; }
+    if (!n || n < 1 || n > have) { showToast('⚠️ 枚数を確認してください（1〜' + have + '枚）'); return; }
+    if (!confirm(toName + ' さんに、ガチャ券を' + n + '枚プレゼントしますか？\n（あとから取り消せません）')) return;
+    btn.disabled = true;
+    try { await window._coinApi('send_tickets', { toUid, count: n }); closeModal('modal-send'); showToast('🎟 ' + toName + ' さんにガチャ券を' + n + '枚プレゼントしました'); playSfx('send');
+      if (window._loadUser) await window._loadUser(window._uid); if (window.loadMyCoupons) window.loadMyCoupons(); if (window.gachaHeader) window.gachaHeader(); }
+    catch(e) { showToast('⚠️ ' + e.message); } finally { btn.disabled = false; }
+    return;
+  }
+  const c = pzCoupon;
+  if (!c) { showToast('⚠️ どの券をあげるか選んでください'); return; }
+  const label = c.label || '券';
+  if (!confirm(toName + ' さんに、' + label + 'を1枚プレゼントしますか？\n（あとから取り消せません）')) return;
+  btn.disabled = true;
+  try { await window._coinApi('give_coupon', { couponId: c.id, toUid }); closeModal('modal-send'); showToast('🎁 ' + toName + ' さんに' + label + 'をプレゼントしました'); playSfx('send');
+    if (window.loadMyCoupons) window.loadMyCoupons(); }
+  catch(e) { showToast('⚠️ ' + e.message); } finally { btn.disabled = false; }
 };
 
 // メンバー一覧を送り先セレクトに読み込む
@@ -4143,5 +4239,33 @@ async function submitTransfer() {
 
 
 
+<script>
+// トップの4つのボタンの吹き出し（パソコン：カーソルを合わせる／スマホ：長めに押す）
+(function(){
+  const tip = document.createElement('div'); tip.className = 'qa-tip'; document.body.appendChild(tip);
+  let timer = null, longPressed = false, hideT = null;
+  function show(btn) {
+    tip.innerHTML = btn.dataset.tip; tip.classList.remove('up', 'down'); tip.style.left = '0px'; tip.style.top = '0px';
+    const r = btn.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight, vw = document.documentElement.clientWidth;
+    let x = r.left + r.width / 2 - w / 2; x = Math.max(8, Math.min(x, vw - w - 8));
+    let y = r.top - h - 10, cls = 'up'; if (y < 8) { y = r.bottom + 10; cls = 'down'; }
+    tip.style.left = x + 'px'; tip.style.top = y + 'px'; tip.style.setProperty('--ax', (r.left + r.width / 2 - x) + 'px');
+    tip.classList.add(cls, 'show');
+  }
+  function hide() { tip.classList.remove('show'); }
+  const hover = window.matchMedia && window.matchMedia('(hover: hover)').matches;
+  document.querySelectorAll('.qa-btn[data-tip]').forEach(btn => {
+    if (hover) { btn.addEventListener('mouseenter', () => show(btn)); btn.addEventListener('mouseleave', hide); }
+    btn.addEventListener('touchstart', () => { clearTimeout(timer); clearTimeout(hideT); hide(); longPressed = false;
+      timer = setTimeout(() => { longPressed = true; show(btn); hideT = setTimeout(hide, 3500); }, 450); }, { passive: true });
+    btn.addEventListener('touchmove', () => clearTimeout(timer), { passive: true });
+    btn.addEventListener('touchend', () => clearTimeout(timer));
+    btn.addEventListener('contextmenu', e => e.preventDefault());
+  });
+  // 長押しのあとは、ボタンを開かない
+  document.addEventListener('click', e => { if (longPressed && e.target.closest && e.target.closest('.qa-btn')) { e.stopPropagation(); e.preventDefault(); } longPressed = false; }, true);
+  window.addEventListener('scroll', hide, { passive: true });
+})();
+</script>
 </body>
 </html>
