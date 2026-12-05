@@ -512,7 +512,7 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
       <div style="font-size:11px;color:var(--dim);text-align:center;margin-top:6px;">お申し込み済みのため、コインは使いません</div>
     </div>
     <div class="quick-actions">
-      <div class="qa-btn" onclick="showScreen('buy')"><div class="qa-icon">💳</div><div class="qa-label">コイン購入</div><div class="qa-sub">1,000〜10,000枚</div></div>
+      <div class="qa-btn" onclick="showScreen('buy')"><div class="qa-icon">💳</div><div class="qa-label">コイン購入</div><div class="qa-sub">KUNIOにご相談ください</div></div>
       <div class="qa-btn" onclick="openModal('modal-use')"><div class="qa-icon">🎯</div><div class="qa-label">コインを使う</div><div class="qa-sub">面談・懇親会など</div></div>
       <div class="qa-btn" onclick="showScreen('jobs')"><div class="qa-icon">🚛</div><div class="qa-label">片付け作業会</div><div class="qa-sub">募集を見る・参加</div></div>
       <div class="qa-btn" onclick="openSendModal()"><div class="qa-icon">🎁</div><div class="qa-label">コインを送る</div><div class="qa-sub">メンバーへ贈る</div></div>
@@ -895,6 +895,16 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
 </nav>
 
 <!-- モーダル: 使う -->
+<!-- コイン購入の受付停止のお知らせ（12/5 KUNIO決定。再開するときは BUY_STOPPED を false に） -->
+<div class="modal-overlay" id="modal-buy-stop" onclick="closeModal('modal-buy-stop',event)">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-buy-stop')">✕</button>
+    <div class="modal-title">💳 コインの購入について</div>
+    <p style="font-size:14px;line-height:1.9;margin:0 0 16px;">コインの購入は、いま受付を止めています。<br>ご希望の方は、<b style="color:var(--gold);">KUNIO にご相談ください</b>。</p>
+    <p style="font-size:12px;line-height:1.8;color:var(--dim);margin:0 0 16px;">持っているコインは、これまでどおり使えます（コインを使う・ガチャ・コインを送る）。</p>
+    <button class="btn-secondary" onclick="closeModal('modal-buy-stop')" style="width:100%;">閉じる</button>
+  </div>
+</div>
 <div class="modal-overlay" id="modal-use" onclick="closeModal('modal-use',event)">
   <div class="modal">
     <button class="modal-close" onclick="closeModal('modal-use')">✕</button>
@@ -3079,7 +3089,9 @@ function goHome() {
   showScreen('home', btn);
 }
 
+const BUY_STOPPED = true;   // コイン購入の受付を止めている間は true（購入・振込の画面を開かず、お知らせを出す）
 function showScreen(name, btn) {
+  if (BUY_STOPPED && (name === 'buy' || name === 'transfer')) { openModal('modal-buy-stop'); return; }
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   const el = document.getElementById('screen-' + name);
