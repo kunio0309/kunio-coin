@@ -283,6 +283,16 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
 .intro-cta .sub{font-size:13px;color:var(--text);line-height:1.7;margin-bottom:12px;}
 
 /* ── 源泉コイン：白い背景 ── */
+.seg{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 12px;}
+.seg-name{font-size:13px;font-weight:700;min-width:120px;}
+.seg button{font-family:inherit;font-size:14px;font-weight:700;padding:11px 18px;border-radius:10px;border:2px solid #d5d1c4;background:#fff;color:#8a877d;cursor:pointer;}
+.seg button.sel::before{content:"✓ ";}
+.seg .seg-on.sel{background:#16834a;border-color:#16834a;color:#fff;}
+.seg .seg-off.sel{background:#c62828;border-color:#c62828;color:#fff;}
+.ov-row{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;background:none;border:0;border-bottom:1px solid #eeeae0;padding:9px 2px;font-family:inherit;font-size:13px;font-weight:700;color:var(--text);cursor:pointer;text-align:left;}
+.ov-pill{padding:3px 12px;border-radius:999px;font-size:12px;color:#fff;white-space:nowrap;}
+.ov-pill.ok{background:#16834a;}
+.ov-pill.ng{background:#c62828;}
 :root{
   --green:#1f7a45;--gl:#2e9d5b;--gb:#16834a;
   --dark:#f6f5f1;--d2:#ffffff;--d3:#f1efe8;--d4:#e6e2d7;
@@ -505,6 +515,7 @@ body::before{background:radial-gradient(ellipse at 20% 0%,rgba(212,175,55,.10) 0
     <div style="display:flex;align-items:center;gap:8px;"><div class="header-badge" style="color:var(--gold);">KUNIO</div><button class="btn-text" onclick="doSignOut()" style="font-size:11px;padding:4px 2px;white-space:nowrap;">ログアウト</button></div>
   </div>
   <div class="content">
+    <div class="card" id="admin-overview"><div class="section-title">● 今の受付・公開の状態（押すと、その設定の場所へ）</div><div id="admin-overview-list"><div class="loading">読み込み中...</div></div></div>
     <div class="tabbar">
       <button id="admin-tabbtn-coin" class="tab-btn active" onclick="switchTab('admin','coin')">💰<br>コイン</button>
       <button id="admin-tabbtn-codes" class="tab-btn" onclick="switchTab('admin','codes')">🔑<br>合言葉</button>
@@ -532,7 +543,7 @@ body::before{background:radial-gradient(ellipse at 20% 0%,rgba(212,175,55,.10) 0
     <!-- 特典交換 公開設定 -->
     <div class="card">
       <div class="section-title">● 特典交換ページ 公開設定</div>
-      <div style="font-size:13px;color:var(--dim);margin-bottom:16px;line-height:1.6;">ONにするとユーザーに「コインを使う」セクションが表示されます</div>
+      <div style="font-size:13px;color:var(--dim);margin-bottom:16px;line-height:1.6;">「公開中」にするとユーザーに「コインを使う」セクションが表示されます</div>
       <div style="display:flex;align-items:center;gap:14px;">
         <label class="toggle-switch">
           <input type="checkbox" id="exchange-enabled-toggle" onchange="saveExchangeEnabled()">
@@ -566,7 +577,7 @@ body::before{background:radial-gradient(ellipse at 20% 0%,rgba(212,175,55,.10) 0
         <label style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700;cursor:pointer;">
           <input type="checkbox" id="intro-closed-toggle" onchange="saveIntroClosed()" style="width:20px;height:20px;accent-color:var(--gb);">
           <span id="intro-closed-label" style="color:var(--dim);">自己紹介の新しい受付：ON（受付中）</span></label>
-        <div style="font-size:11px;color:var(--dim);margin-top:6px;line-height:1.7;">チェックを入れると、自己紹介を新しく書けなくなります。<br>すでに投稿された自己紹介は、そのまま見られます。</div>
+        <div style="font-size:11px;color:var(--dim);margin-top:6px;line-height:1.7;">「受付終了」にすると、自己紹介を新しく書けなくなります。<br>すでに投稿された自己紹介は、そのまま見られます。</div>
       </div>
     </div>
 
@@ -690,7 +701,7 @@ body::before{background:radial-gradient(ellipse at 20% 0%,rgba(212,175,55,.10) 0
     <div id="admin-tab-offer" style="display:none;">
       <div class="card">
         <div class="section-title">● コミュニティ入会の割引（コインを全部使う申請）</div>
-        <div style="font-size:12px;color:var(--dim);margin-bottom:12px;line-height:1.7;">ONにすると、コインを持っている参加者のコイン画面に「入会費の割引を申請する」ボタンが出ます。押すと、持っているコインが全部引かれ、「○○さんが○○枚＝○○円の値引き」として、下の一覧に出ます。入会費からその金額を引いて、請求してください。</div>
+        <div style="font-size:12px;color:var(--dim);margin-bottom:12px;line-height:1.7;">「公開中」にすると、コインを持っている参加者のコイン画面に「入会費の割引を申請する」ボタンが出ます。押すと、持っているコインが全部引かれ、「○○さんが○○枚＝○○円の値引き」として、下の一覧に出ます。入会費からその金額を引いて、請求してください。</div>
         <label style="display:flex;align-items:center;gap:10px;margin-bottom:6px;font-size:14px;font-weight:700;">
           <input type="checkbox" id="join-enabled-toggle" onchange="saveJoinEnabled()" style="width:20px;height:20px;accent-color:var(--gb);">
           <span id="join-enabled-label" style="color:var(--dim);">OFF（非公開）</span></label>
@@ -712,7 +723,7 @@ body::before{background:radial-gradient(ellipse at 20% 0%,rgba(212,175,55,.10) 0
       </div>
       <div class="card">
         <div class="section-title">● 参加者限定の特典の設定</div>
-        <div style="font-size:12px;color:var(--dim);margin-bottom:12px;line-height:1.7;">コインを1枚＝1円の値引きにして、残りを銀行振込してもらいます。ONにすると、参加者のコイン画面に「参加者限定の特典」が出ます。</div>
+        <div style="font-size:12px;color:var(--dim);margin-bottom:12px;line-height:1.7;">コインを1枚＝1円の値引きにして、残りを銀行振込してもらいます。「公開中」にすると、参加者のコイン画面に「参加者限定の特典」が出ます。</div>
         <label style="display:flex;align-items:center;gap:10px;margin-bottom:14px;font-size:14px;font-weight:700;">
           <input type="checkbox" id="offer-enabled-toggle" onchange="saveOfferEnabled()" style="width:20px;height:20px;accent-color:var(--gb);">
           <span id="offer-enabled-label" style="color:var(--dim);">OFF（非公開）</span></label>
@@ -740,7 +751,7 @@ body::before{background:radial-gradient(ellipse at 20% 0%,rgba(212,175,55,.10) 0
     <div id="admin-tab-event" style="display:none;">
       <div class="card">
         <div class="section-title">● 勉強会（コインで特別参加）</div>
-        <div style="font-size:12px;color:var(--dim);margin-bottom:12px;line-height:1.7;">コインを使うと参加できる勉強会です。ONにすると、参加者のコイン画面にカードが出ます。参加した人にだけ、下のZoomの情報が見えます（1人1回まで）。</div>
+        <div style="font-size:12px;color:var(--dim);margin-bottom:12px;line-height:1.7;">コインを使うと参加できる勉強会です。「公開中」にすると、参加者のコイン画面にカードが出ます。参加した人にだけ、下のZoomの情報が見えます（1人1回まで）。</div>
         <label style="display:flex;align-items:center;gap:10px;margin-bottom:14px;font-size:14px;font-weight:700;">
           <input type="checkbox" id="event-enabled-toggle" onchange="saveEventEnabled()" style="width:20px;height:20px;accent-color:var(--gb);">
           <span id="event-enabled-label" style="color:var(--dim);">OFF（非公開）</span></label>
@@ -2115,7 +2126,7 @@ window.addAssignment = async function(){
     document.getElementById('assign-title').value = '';
     document.getElementById('assign-body').value = '';
     document.getElementById('assign-reward').value = 0;
-    showToast('✅ 追加しました（まだ非公開です。ONにすると参加者に見えます）');
+    showToast('✅ 追加しました（まだ非公開です。チェックを入れて「公開中」にすると、参加者に見えます）');
   }catch(e){ showToast('❌ 保存できませんでした'); }
 };
 window.toggleAssignment = async function(el){
@@ -2344,6 +2355,72 @@ window.copyDraft = async function(btn){
   const box = post.querySelector('.comments-box');
   if(ok && box.style.display==='none'){ box.style.display='block'; await renderComments(box, post.dataset.id, true); }
 };
+// ── 管理画面：受付・公開の切り替えを「2つのボタン」にする（中の仕組みは、元のチェックをそのまま使う） ──
+const SWITCHES = [
+  { sel:'#intro-closed-toggle',    name:'自己紹介の受付',   on:'受付中', off:'受付終了', reverse:true },
+  { sel:'input[onchange="toggleAssignClosed(this)"]', name:'この課題の提出受付', on:'受付中', off:'受付終了', reverse:true },
+  { sel:'#exchange-enabled-toggle', name:'特典交換ページ', on:'公開中', off:'停止中' },
+  { sel:'#join-enabled-toggle',     name:'入会割引',       on:'公開中', off:'停止中' },
+  { sel:'#offer-enabled-toggle',    name:'教材の特典',     on:'公開中', off:'停止中' },
+  { sel:'#event-enabled-toggle',    name:'勉強会',         on:'公開中', off:'停止中' }
+];
+function buildSwitches(){
+  SWITCHES.forEach(sw=>{
+    document.querySelectorAll('#screen-admin '+sw.sel).forEach(input=>{
+      if(!input._seg){
+        let host = input.closest('label');
+        if(input.id==='exchange-enabled-toggle') host = host.parentElement;
+        const seg = document.createElement('div'); seg.className = 'seg';
+        seg.innerHTML = '<span class="seg-name"></span><button type="button" class="seg-on"></button><button type="button" class="seg-off"></button>';
+        seg.querySelector('.seg-name').textContent = sw.name;
+        const bOn = seg.querySelector('.seg-on'), bOff = seg.querySelector('.seg-off');
+        bOn.textContent = sw.on; bOff.textContent = sw.off;
+        const choose = open => {
+          const want = sw.reverse ? !open : open;
+          if(input.checked === want) return;
+          input.checked = want; input.dispatchEvent(new Event('change', { bubbles:true })); buildSwitches();
+        };
+        bOn.onclick = ()=>choose(true); bOff.onclick = ()=>choose(false);
+        host.style.display = 'none'; host.insertAdjacentElement('afterend', seg);
+        input._seg = seg;
+      }
+      const open = sw.reverse ? !input.checked : input.checked;
+      input._seg.querySelector('.seg-on').classList.toggle('sel', open);
+      input._seg.querySelector('.seg-off').classList.toggle('sel', !open);
+    });
+  });
+}
+async function loadAdminOverview(){
+  const el = document.getElementById('admin-overview-list'); if(!el) return;
+  try{
+    const get = id => getDoc(doc(db,'seminar_config',id)).then(s=>s.exists()?s.data():{});
+    const [m, j, o, ev, as] = await Promise.all([get('main'), get('join'), get('offer'), get('event'), getDocs(collection(db,'seminar_assignments'))]);
+    const shown = as.docs.map(d=>d.data()).filter(a=>a.active);
+    const nOpen = shown.filter(a=>!a.closed).length, nEnd = shown.length - nOpen;
+    const exp = m.expiryDate ? (m.expiryDate.toDate ? m.expiryDate.toDate() : new Date(m.expiryDate)) : null;
+    const rows = [
+      ['自己紹介の受付', !m.introClosed, m.introClosed?'受付終了':'受付中', 'coin'],
+      ['課題の提出受付', nOpen>0, shown.length ? ('受付中 '+nOpen+'件' + (nEnd?'／終了 '+nEnd+'件':'')) : '公開中の課題なし', 'posts'],
+      ['特典交換ページ', m.exchangeEnabled===true, m.exchangeEnabled===true?'公開中':'停止中', 'coin'],
+      ['入会割引', j.enabled===true, j.enabled===true?'公開中':'停止中', 'offer'],
+      ['教材の特典', o.enabled===true, o.enabled===true?'公開中':'停止中', 'offer'],
+      ['勉強会', ev.enabled===true, ev.enabled===true?'公開中':'停止中', 'event'],
+      ['コインの有効期限', !exp || exp.getTime()>Date.now(), !exp?'期限なし':((exp.getMonth()+1)+'/'+exp.getDate()+' '+exp.getHours()+':'+String(exp.getMinutes()).padStart(2,'0')+(exp.getTime()>Date.now()?'まで':'で終了')), 'coin']
+    ];
+    el.innerHTML = rows.map(r=>`<button type="button" class="ov-row" onclick="switchTab('admin','${r[3]}')"><span>${r[0]}</span><span class="ov-pill ${r[1]?'ok':'ng'}">${escHtml(r[2])}</span></button>`).join('');
+  }catch(e){ el.innerHTML = '<div style="font-size:12px;color:var(--dim);">状態を読み込めませんでした</div>'; }
+}
+let _ovTimer = null, _ovShown = false;
+function refreshOverviewSoon(ms){ clearTimeout(_ovTimer); _ovTimer = setTimeout(loadAdminOverview, ms); }
+setInterval(()=>{
+  const adm = document.getElementById('screen-admin');
+  const visible = !!adm && getComputedStyle(adm).display !== 'none';
+  if(visible){ buildSwitches(); if(!_ovShown) refreshOverviewSoon(300); }
+  _ovShown = visible;
+}, 400);
+document.getElementById('screen-admin').addEventListener('change', ()=>refreshOverviewSoon(1500));
+document.getElementById('screen-admin').addEventListener('click', e=>{ if(e.target.closest('.tab-btn, .btn-primary, .chip')) refreshOverviewSoon(2000); });
+
 window.toggleComments = async function(btn, forAdmin){
   const post = btn.closest('.post'); const box = post.querySelector('.comments-box');
   if(box.style.display!=='none'){ box.style.display='none'; return; }
