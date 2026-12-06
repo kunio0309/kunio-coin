@@ -308,6 +308,30 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
 .pop-coin{font-family:"Didot","Bodoni 72","Times New Roman",serif;font-size:36px;color:#f3dfa0;border-top:1px solid rgba(201,162,63,.5);border-bottom:1px solid rgba(201,162,63,.5);padding:8px 0;margin-bottom:14px;}
 .pop-coin small{font-size:14px;margin-left:4px;}
 .pop-note{font-size:12px;color:rgba(255,248,225,.75);margin-bottom:14px;}
+.pop-card{z-index:1;}
+.pop-card,.news-card,.done-head{overflow:clip!important;}
+.pop-balance{font-size:13px;color:rgba(255,248,225,.8);margin:-2px 0 14px;}
+.pop-balance b{font-family:"Didot","Bodoni 72","Times New Roman",serif;font-size:32px;font-weight:400;color:#fff3c4;margin:0 6px;font-variant-numeric:tabular-nums;}
+.pop-card .news-btn:disabled{opacity:.65;cursor:default;}
+.pop-rank{font-size:13px;color:rgba(255,248,225,.8);border-top:1px solid rgba(201,162,63,.5);padding:8px 0 0;margin:0 0 14px;animation:poprise .45s ease;}
+.pop-rank b{font-family:"Didot","Bodoni 72","Times New Roman",serif;font-size:40px;font-weight:400;color:#f3dfa0;margin:0 6px;}
+.pop-up{display:inline-block;padding:4px 14px;border-radius:999px;font-size:12px;font-weight:800;color:#2a1d00;background:linear-gradient(135deg,#f8e7ae,#c9a23f);}
+#submitted-pop{overflow-y:auto;}
+.pop-card .done-title{font-size:28px;letter-spacing:.12em;line-height:1.45;margin-bottom:4px;}
+.pop-msg{white-space:pre-wrap;overflow-wrap:anywhere;font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:13px;font-weight:700;color:#ffeebc;margin:2px 0 8px;line-height:1.7;}
+/* KUNIOからの特別コイン：深いワインレッド */
+.news-card.special,#submitted-pop.special .pop-card{background:radial-gradient(ellipse at 50% 0%,#7a2a38 0%,#37101a 50%,#150508 100%);border-color:#e8c766;}
+#submitted-pop.special .pop-card{box-shadow:0 0 0 4px #150508,0 0 0 5px rgba(232,199,102,.85),0 0 46px 6px rgba(232,190,90,.38),0 30px 70px rgba(0,0,0,.6);}
+.news-card.special{box-shadow:0 0 22px rgba(232,190,90,.45),0 14px 34px rgba(60,10,20,.3);}
+#submitted-pop.special .pop-card .done-title{font-size:25px;letter-spacing:.08em;}
+#submitted-pop.special .done-seal{width:96px;height:96px;margin-bottom:16px;box-shadow:0 0 0 2px #ffe9a8,0 0 0 6px rgba(255,225,140,.25),0 0 34px rgba(255,215,110,.65);}
+.pop-card{margin:auto;}
+@media (max-height:700px){.pop-card{padding-top:22px;}#submitted-pop .pop-card .done-seal{width:70px;height:70px;margin-bottom:10px;}#submitted-pop .pop-card .done-title{font-size:22px;}.pop-coin{font-size:28px;padding:4px 0;margin-bottom:10px;}.pop-rank b{font-size:30px;}}
+.pop-card.got .pop-coin,.pop-card.got .done-seal{animation:gotpulse .6s ease;}
+@keyframes gotpulse{40%{transform:scale(1.18);}}
+.coin-layer{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:2;}
+.fly-coin{position:absolute;top:-60px;border-radius:50%;opacity:0;background:var(--coin-img) center/cover no-repeat;box-shadow:0 3px 10px rgba(0,0,0,.45);animation-name:coinfall;animation-timing-function:cubic-bezier(.35,.1,.8,.7);animation-fill-mode:forwards;}
+@keyframes coinfall{0%{transform:translate(0,0) rotateY(0);opacity:1;}100%{transform:translate(var(--dx),115vh) rotateY(900deg);opacity:1;}}
 @keyframes popfade{from{opacity:0;}to{opacity:1;}}
 @keyframes poprise{from{opacity:0;transform:translateY(24px) scale(.92);}to{opacity:1;transform:none;}}
 @media (prefers-reduced-motion:reduce){#submitted-pop,.pop-card,.pop-card::after,.done-head::after,.news-card::after{animation:none!important;}}
@@ -426,6 +450,7 @@ body::before{background:radial-gradient(ellipse at 20% 0%,rgba(212,175,55,.10) 0
     <div id="offer-card"></div>
     <div id="perk-card"></div>
     <div id="reply-news"></div>
+    <div id="coin-news"></div>
     <div id="intro-nudge" style="display:none;"></div>
     <div id="event-card"></div>
     <div id="join-card"></div>
@@ -634,13 +659,14 @@ body::before{background:radial-gradient(ellipse at 20% 0%,rgba(212,175,55,.10) 0
         <input type="number" id="grant-amount-all" class="grant-input" style="width:90px;" value="100" min="1">
         <span style="font-size:13px;color:var(--dim);">枚を全参加者に配布</span>
       </div>
+      <input type="text" id="grant-all-message" maxlength="100" placeholder="💬 添える言葉（みんなの画面に出ます・空欄でもOK）" style="width:100%;box-sizing:border-box;background:var(--d3);border:1px solid var(--border);border-radius:8px;padding:9px 10px;color:var(--text);font-size:13px;display:block;margin-bottom:10px;">
       <button class="btn-primary" onclick="grantAllCoins()">全員に配布する</button>
     </div>
 
     <!-- まとめて配布 -->
     <div class="card">
       <div class="section-title">● まとめて配布</div>
-      <input type="text" id="bulk-comment" placeholder="📝 理由（例：自己紹介ありがとう！）" style="width:100%;box-sizing:border-box;background:var(--d3);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--text);font-size:13px;margin-bottom:10px;display:block;">
+      <input type="text" id="bulk-comment" placeholder="💬 添える言葉（本人の画面に出ます・例：自己紹介ありがとう！）" style="width:100%;box-sizing:border-box;background:var(--d3);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--text);font-size:13px;margin-bottom:10px;display:block;">
       <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap;">
         <input type="number" id="bulk-amount" class="grant-input" value="100" min="1" style="width:90px;">
         <span style="font-size:13px;color:var(--dim);">枚</span>
@@ -1211,7 +1237,7 @@ async function loadAdminData(){
           </div>
           <span style="color:var(--gb);font-weight:700;font-family:'Bebas Neue',sans-serif;font-size:20px;flex-shrink:0;">${(u.coins||0).toLocaleString()}<span style="font-size:11px;color:var(--dim);margin-left:2px;">枚</span></span>
         </div>
-        <input type="text" class="grant-comment" placeholder="📝 コメント（例：自己紹介ありがとう！）" style="width:100%;box-sizing:border-box;background:var(--d3);border:1px solid var(--border);border-radius:8px;padding:7px 10px;color:var(--text);font-size:12px;margin-top:8px;display:block;">
+        <input type="text" class="grant-comment" placeholder="💬 添える言葉（本人の画面に出ます・例：自己紹介ありがとう！）" style="width:100%;box-sizing:border-box;background:var(--d3);border:1px solid var(--border);border-radius:8px;padding:7px 10px;color:var(--text);font-size:12px;margin-top:8px;display:block;">
         <div class="user-row-actions" style="margin-top:6px;">
           <input type="number" class="grant-input" value="100" min="1" data-uid="${d.id}">
           <button class="btn-grant" data-name="${escHtml(u.bandName||(emailMap[d.id]||'')||'名前なし')}" onclick="grantCoin('${d.id}',this.closest('.user-row'),1)">＋配布</button>
@@ -1431,7 +1457,7 @@ async function loadUserCoinHistory(uid, joinedAt){
       else if(h.type==='checked'){ icon='🎁'; label='管理者から配布'; }
       else if(h.type==='exchange'){ icon='🎫'; label=`${Math.abs(amt).toLocaleString()}枚を値引きに申請`; }
       else if(h.type==='code'){ icon='🔑'; label='合言葉：'+escHtml(h.comment||''); }
-      else if(h.type==='post'){ icon='📝'; label='課題の評価：'+escHtml(h.comment||''); }
+      else if(h.type==='post'){ icon='📝'; label = h.comment==='自己紹介' ? '自己紹介の評価' : '課題の評価：'+escHtml(h.comment||''); }
       else if(h.type==='intro_bonus'){ icon='👋'; label='自己紹介ボーナス'; }
       else if(h.type==='offer'){ icon='🎁'; label='特典で使用'; }
       else if(h.type==='event'){ icon='🎓'; label='勉強会の参加：'+escHtml(h.comment||''); }
@@ -1449,7 +1475,7 @@ async function loadUserCoinHistory(uid, joinedAt){
           <span style="color:var(--dim);font-size:11px;flex-shrink:0;">${dt}</span>
           <span style="color:${color};font-weight:900;font-size:15px;flex-shrink:0;">${sign}${amt.toLocaleString()}枚</span>
         </div>
-        ${comment}
+        ${comment}${h.message ? `<div style="font-size:11px;color:var(--dim);margin-top:2px;">💬 ${escHtml(h.message)}</div>` : ''}
       </div>`;
     });
     histEl.innerHTML=html;
@@ -1565,13 +1591,15 @@ window.grantAllCoins = async function(){
       batch.update(doc(db,'seminar_users',d.id),{ coins:increment(amount) });
     });
     const histRef = doc(collection(db,'seminar_coin_history'));
-    batch.set(histRef,{ type:'all', count:snap.size, amount, grantedAt:serverTimestamp() });
+    const message = ((document.getElementById('grant-all-message')||{}).value || '').trim();
+    batch.set(histRef,{ type:'all', count:snap.size, amount, ...(message ? { message } : {}), grantedAt:serverTimestamp() });
     await batch.commit();
   }catch(e){
     showToast('❌ エラーが発生しました。コインは変更されていません');
     return;
   }
   showToast(`✅ ${snap.size}人に ${amount.toLocaleString()}枚 を配布しました`);
+    { const w = document.getElementById('grant-all-message'); if(w) w.value=''; }
   await loadAdminData();
 };
 
@@ -2470,22 +2498,186 @@ setInterval(()=>{
 document.getElementById('screen-admin').addEventListener('change', ()=>refreshOverviewSoon(1500));
 document.getElementById('screen-admin').addEventListener('click', e=>{ if(e.target.closest('.tab-btn, .btn-primary, .chip')) refreshOverviewSoon(2000); });
 
+// ── 参加者：コインを「受け取る」演出（コインは提出・配布の時点で入っている。ここは達成感のための演出） ──
+// 提出でもらうコインの画面
+const submitPopText = (title, coins) => coins > 0
+  ? { en:'SUBMITTED', title:(title==='自己紹介' ? '自己紹介' : '課題提出') + '<br>コイン獲得！', sub:title==='自己紹介' ? '自己紹介の提出ありがとうございます！' : title }
+  : { en:'SUBMITTED', title:'提出済み', sub:title };
+const COIN_NEWS_SINCE = 1796515519;
+let _coinCtx = null;
+function coinAudio(){
+  try{
+    const C = window.AudioContext || window.webkitAudioContext;
+    if(!_coinCtx) _coinCtx = new C();
+    if(_coinCtx.state !== 'running') _coinCtx.resume();
+    return _coinCtx;
+  }catch(e){ return null; }
+}
+// チャリチャリチャリーン
+function playCharin(ctx, dur){
+  if(!ctx) return;
+  try{
+    const t0 = ctx.currentTime + 0.03;
+    const out = ctx.createGain(); out.gain.value = 0.6; out.connect(ctx.destination);
+    const ting = (t, base, vol, len) => {
+      [[1,1],[1.5,.5],[2.71,.28]].forEach(([mul,v])=>{
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'triangle'; o.frequency.value = base*mul; o.connect(g); g.connect(out);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol*v, t+0.006); g.gain.exponentialRampToValueAtTime(0.0001, t+len);
+        o.start(t); o.stop(t+len+0.03);
+      });
+    };
+    for(let i=0;i<18;i++) ting(t0 + i*(dur/18) + Math.random()*0.03, 1700 + Math.random()*900, 0.17, 0.12);
+    ting(t0+dur+0.06, 1975, 0.3, 0.2); ting(t0+dur+0.17, 2637, 0.36, 1.2);
+  }catch(e){}
+}
+const calmMotion = ()=> !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+function coinBurst(layer){
+  if(calmMotion()) return;
+  for(let i=0;i<40;i++){
+    const c = document.createElement('i'); c.className = 'fly-coin';
+    const size = 20 + Math.random()*26;
+    c.style.width = c.style.height = size+'px';
+    c.style.left = (Math.random()*94)+'%';
+    c.style.animationDelay = (Math.random()*1.3)+'s';
+    c.style.animationDuration = (0.9+Math.random()*0.9)+'s';
+    c.style.setProperty('--dx', (Math.random()*90-45)+'px');
+    layer.appendChild(c);
+    setTimeout(()=>c.remove(), 3500);
+  }
+}
+function countUp(el, from, to, ms, done){
+  let ended = false;
+  const finish = ()=>{ if(ended) return; ended = true; el.textContent = to.toLocaleString(); done(); };
+  if(calmMotion()) return finish();
+  const t0 = performance.now();
+  const step = now => {
+    if(ended) return;
+    const k = Math.min(1, Math.max(0, (now-t0)/ms));
+    el.textContent = Math.round(from + (to-from)*(1-Math.pow(1-k,2))).toLocaleString();
+    if(k<1) requestAnimationFrame(step); else finish();
+  };
+  requestAnimationFrame(step);
+  setTimeout(finish, ms+150);
+}
+async function myBalance(){
+  try{ const u = await getDoc(doc(db,'seminar_users',currentUser.uid)); return u.exists() ? (u.data().coins||0) : null; }catch(e){ return null; }
+}
+// 受け取ったあとの順位（コインのページのランキングと同じ数え方）。up＝今回のコインで上がった数
+async function myRank(after, gained){
+  try{
+    const col = collection(db,'seminar_users'), uid = currentUser.uid;
+    const snap = await getDocs(query(col, orderBy('coins','desc'), limit(30)));
+    const users = snap.docs.map(d=>({ uid:d.id, ...d.data() })).filter(u=>!u.banned);
+    const above = async n => (await getCountFromServer(query(col, where('coins','>',n)))).data().count;
+    const i = users.findIndex(u=>u.uid===uid);
+    const rank = (i>=0 && i<20) ? i+1 : (await above(after)) + 1;
+    const before = Math.max(0, after-gained);
+    const allRead = snap.docs.length < 30 || (snap.docs[snap.docs.length-1].data().coins||0) <= before;
+    const prev = allRead ? users.filter(u=>u.uid!==uid && (u.coins||0)>before).length + 1 : await above(before);
+    return { rank, up: Math.max(0, prev-rank) };
+  }catch(e){ return null; }
+}
+// o = { en, title, sub, msg, special, coins, waiting, after, auto, balance, rank }
+function openCoinPop(o){
+  const old = document.getElementById('submitted-pop'); if(old) old.remove();
+  const el = document.createElement('div'); el.id = 'submitted-pop'; el.setAttribute('role','dialog');
+  const has = o.coins > 0;
+  if(o.special) el.classList.add('special');
+  el.innerHTML = `<div class="pop-card"><span class="done-seal"></span>
+    <div class="done-en">${o.en}</div><div class="done-title">${o.title}</div>
+    ${o.msg ? `<div class="pop-msg">${escHtml(o.msg)}</div>` : ''}
+    <div class="pop-sub">${escHtml(o.sub)}</div>
+    ${has ? `<div class="pop-coin">＋${o.coins.toLocaleString()}<small>枚</small></div><div class="pop-balance" hidden>現在のコイン<b>0</b>枚</div><div class="pop-rank" hidden></div>` : ''}
+    ${o.waiting ? '<div class="pop-note">KUNIOが確認したあと、みんなに表示されます</div>' : ''}
+    <button type="button" class="news-btn">${has ? 'コインを受け取る' : 'OK'}</button></div><div class="coin-layer"></div>`;
+  const card = el.querySelector('.pop-card'), btn = el.querySelector('button');
+  let waitingReceive = has;
+  async function receive(){
+    waitingReceive = false;
+    const ctx = coinAudio(); // 音は、押した瞬間に用意する（スマホの決まり）
+    btn.disabled = true; btn.textContent = 'チャリン、チャリン…';
+    playCharin(ctx, 1.5);
+    coinBurst(el.querySelector('.coin-layer'));
+    const after = await (o.balance || myBalance)();
+    const ranking = after === null ? Promise.resolve(null) : (o.rank || myRank)(after, o.coins);
+    const done = async ()=>{
+      card.classList.add('got');
+      const r = await ranking;
+      if(r){
+        const rk = el.querySelector('.pop-rank');
+        rk.innerHTML = `<div>現在のランキング<b>${r.rank}</b>位</div>` + (r.up>0 ? `<span class="pop-up">▲ ${r.up}ランクアップ！</span>` : '');
+        rk.hidden = false;
+      }
+      btn.disabled = false; btn.textContent = 'OK';
+    };
+    if(after === null){ setTimeout(done, 1600); return; }
+    const box = el.querySelector('.pop-balance'); box.hidden = false;
+    countUp(box.querySelector('b'), Math.max(0, after-o.coins), after, 1600, done);
+  }
+  btn.onclick = ()=>{ if(waitingReceive) receive(); else { el.remove(); if(o.after) o.after(); } };
+  document.body.appendChild(el);
+  if(has && o.auto) receive();
+}
+// ── KUNIOから配られたコイン：「受け取る」カード ──
+const coinSeenKey = ()=> 'gensen_seen_coin_' + (currentUser ? currentUser.uid : '');
+function coinSeen(){ try{ return JSON.parse(localStorage.getItem(coinSeenKey())||'[]'); }catch(e){ return []; } }
+let _gifts = [];
+const SPECIAL_POP = { special:true, en:'SPECIAL COIN', title:'KUNIOから<br>特別コインが<br>届きました！', msg:'これからも良いアウトプットをしましょう！' };
+// 取消・却下で戻ったコインは「特別コイン」にしない
+const isRefund = h => h.type==='individual' && (String(h.comment||'').endsWith('返還') || String(h.name||'').endsWith('返還'));
+function giftLabel(h){
+  if(h.type==='post') return h.comment==='自己紹介' ? '自己紹介の評価' : '課題の評価' + (h.comment ? '：'+h.comment : '');
+  if(h.type==='all') return '全員への配布';
+  return 'KUNIOからの配布';
+}
+// KUNIOが添えた言葉（投稿への配布は message、個別・まとめて配布は comment）
+const giftWords = h => String(h.message || (h.type!=='post' && h.comment) || '').trim();
+async function loadCoinNews(){
+  const el = document.getElementById('coin-news');
+  if(!el || !currentUser || !_me) return;
+  try{
+    const col = collection(db,'seminar_coin_history'), uid = currentUser.uid;
+    const snaps = await Promise.all([
+      getDocs(query(col, where('uid','==',uid), limit(200))),
+      getDocs(query(col, where('type','==','all'), limit(200))),
+      getDocs(query(col, where('uids','array-contains',uid), limit(200)))
+    ]);
+    const since = Math.max(COIN_NEWS_SINCE, (_me.joinedAt && _me.joinedAt.seconds) || 0);
+    const seen = new Set(coinSeen()), map = new Map();
+    snaps.forEach(s=>s.docs.forEach(d=>map.set(d.id, { id:d.id, ...d.data() })));
+    _gifts = [...map.values()].filter(h=>['all','checked','post','individual'].includes(h.type) && (h.amount||0)>0 && !isRefund(h)
+      && ((h.grantedAt && h.grantedAt.seconds) || 0) >= since && !seen.has(h.id))
+      .sort((a,b)=>b.grantedAt.seconds - a.grantedAt.seconds);
+  }catch(e){ return; }
+  renderCoinNews();
+}
+function renderCoinNews(){
+  const el = document.getElementById('coin-news'); if(!el) return;
+  const n = _gifts.length, total = _gifts.reduce((s,h)=>s+h.amount, 0);
+  el.innerHTML = n ? `<div class="news-card special"><span class="done-seal"></span><div class="news-body">
+      <div class="done-en">SPECIAL COIN</div><div class="news-title">KUNIOから<wbr>特別コインが<wbr>届きました！</div>
+      <div class="news-sub">＋${total.toLocaleString()}枚（${escHtml(giftLabel(_gifts[0]))}${n>1?' ほか'+(n-1)+'件':''}）</div></div>
+      <button type="button" class="news-btn" onclick="openCoinNews()">コインを受け取る</button></div>` : '';
+}
+window.openCoinNews = function(){
+  if(!_gifts.length) return;
+  const list = _gifts; _gifts = [];
+  const total = list.reduce((s,h)=>s+h.amount, 0);
+  try{ localStorage.setItem(coinSeenKey(), JSON.stringify([...coinSeen(), ...list.map(h=>h.id)].slice(-400))); }catch(e){}
+  renderCoinNews();
+  const words = [...new Set(list.map(giftWords).filter(Boolean))].slice(0,3).join('\n');
+  openCoinPop({ ...SPECIAL_POP, msg:words || SPECIAL_POP.msg, sub:giftLabel(list[0]) + (list.length>1 ? ' ほか'+(list.length-1)+'件' : ''), coins:total, auto:true });
+  refreshMyCoins();
+};
+
 // ── 参加者：提出した瞬間に「提出済み」を大きく出す。閉じると、提出済みのカードが見える位置へ ──
 function scrollToDone(){
   const c = [...document.querySelectorAll('#user-tab-board .done-card')].find(e=>e.offsetParent!==null);
   if(c) c.scrollIntoView({ behavior:'smooth', block:'start' });
 }
 function showSubmitted(title, coins, waiting){
-  const old = document.getElementById('submitted-pop'); if(old) old.remove();
-  const el = document.createElement('div'); el.id = 'submitted-pop'; el.setAttribute('role','dialog');
-  el.innerHTML = `<div class="pop-card"><span class="done-seal"></span>
-    <div class="done-en">SUBMITTED</div><div class="done-title">提出済み</div>
-    <div class="pop-sub">${escHtml(title)}</div>
-    ${coins>0 ? `<div class="pop-coin">＋${coins.toLocaleString()}<small>枚</small></div>` : ''}
-    ${waiting ? '<div class="pop-note">KUNIOが確認したあと、みんなに表示されます</div>' : ''}
-    <button type="button" class="news-btn">OK</button></div>`;
-  el.querySelector('button').onclick = ()=>{ el.remove(); scrollToDone(); };
-  document.body.appendChild(el);
+  openCoinPop({ ...submitPopText(title, coins), coins, waiting, after:scrollToDone });
   setTimeout(scrollToDone, 200);
 }
 
@@ -2502,6 +2694,7 @@ function markSeen(list){
 const postKey = p => p.type==='intro' ? 'intro' : 'a:'+p.assignmentId;
 let _newsPosts = [];
 async function loadReplyNews(){
+  loadCoinNews();
   const el = document.getElementById('reply-news');
   if(!el || !currentUser || !_me) return;
   try{
@@ -2896,8 +3089,8 @@ window.submitIntro = async function(){
       await batch.commit();
     }
     showToast(_introEditing ? '✅ 自己紹介を更新しました'
-      : (gotBonus>0 ? `✅ 自己紹介を投稿しました！ +${gotBonus.toLocaleString()}枚` : '✅ 自己紹介を投稿しました'));
-    if(gotBonus>0){ playCoinSound(); await refreshMyCoins(); }
+      : '✅ 自己紹介を投稿しました');
+    if(gotBonus>0){ await refreshMyCoins(); }
     const wasEdit = _introEditing;
     _introEditing = false;
     await loadBoard();
@@ -2974,7 +3167,7 @@ async function _refreshIntroNudge(){
     }catch(e){}
     if(!introClosed) cards.push(`<div class="intro-cta">
       <div class="big">${bonus>0 ? `👋 自己紹介を書いてください！<br>コインが ${bonus.toLocaleString()}枚 もらえます` : '👋 まずは自己紹介を書いてください！'}</div>
-      <div class="sub">みんなに読んでもらえます。KUNIOから返信がもらえることもあります。<br>書き終わると、すぐにコインが入ります。</div>
+      <div class="sub">みんなに読んでもらえます。KUNIOから返信がもらえることもあります。<br>書き終わると、コインを受け取れます。</div>
       <button class="btn-primary" onclick="goAssignment('intro')" style="margin-bottom:0;">自己紹介を書く</button></div>`);
   }
   // ② 合言葉・③ 課題：回（DAY1セミナーなど）ごとに、1枚のカードにまとめる
@@ -3069,8 +3262,7 @@ window.submitPost = async function(){
         { type:'assign_bonus', uid, name:_me.bandName, amount:reward, comment:chosen.title, assignmentId:chosen.id, grantedAt:serverTimestamp() });
       await batch.commit();
       window._claimedAssign = new Set([...claimed, chosen.id]);
-      playCoinSound();
-      showToast(`✅ 提出しました。${reward.toLocaleString()}枚もらいました！` + (chosen.approval ? '（KUNIOが確認したあと、みんなに表示されます）' : ''));
+      showToast(`✅ 提出しました` + (chosen.approval ? '（KUNIOが確認したあと、みんなに表示されます）' : ''));
       refreshMyCoins();
     } else {
       await addDoc(collection(db,'seminar_posts'), postData);
@@ -3112,6 +3304,7 @@ function renderAdminPost(p){
       ? `<div style="font-size:12px;font-weight:700;color:var(--gb);margin-bottom:4px;">配布済み 合計 ${total.toLocaleString()}枚</div>${logs}`
       : '<div style="font-size:12px;color:var(--dim);">まだ配布していません</div>'}
     <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px;">
+      <input type="text" class="reward-message" maxlength="100" placeholder="💬 添える言葉（本人の画面に出ます・空欄でもOK）" style="width:100%;box-sizing:border-box;background:var(--d3);border:1px solid var(--border);border-radius:8px;padding:9px 10px;color:var(--text);font-size:13px;display:block;">
       <input type="number" class="grant-input reward-amount" value="1000" min="1" style="width:90px;">
       <span style="font-size:12px;color:var(--dim);">枚</span>
       <button class="chip" onclick="setRewardAmount(this,1000)">1,000</button>
@@ -3200,6 +3393,7 @@ window.rewardPost = async function(btn){
   if(!amount || amount<=0){ showToast('枚数を入力してください'); return; }
   if(!confirm(`「${shownName}」さんの投稿に ${amount.toLocaleString()}枚 を配布しますか？`)) return;
   btn.disabled = true;
+  const message = ((post.querySelector('.reward-message')||{}).value || '').trim();
   try{
     const userRef = doc(db,'seminar_users',uid);
     const userSnap = await getDoc(userRef);
@@ -3213,7 +3407,7 @@ window.rewardPost = async function(btn){
     batch.update(postRef,{ rewardTotal:increment(amount), rewardAt:serverTimestamp(),
                            rewardLog:arrayUnion({ amount, at:Timestamp.now() }) });
     batch.set(doc(collection(db,'seminar_coin_history')),
-      { type:'post', uid, name, amount, comment:title, postId, grantedAt:serverTimestamp() });
+      { type:'post', uid, name, amount, comment:title, postId, ...(message ? { message } : {}), grantedAt:serverTimestamp() });
     await batch.commit();
     playCoinSound();
     showToast(`✅ ${name} に ${amount.toLocaleString()}枚 を配布しました`);
