@@ -521,13 +521,13 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
       <span id="gacha-banner-tickets" class="gb-tk"></span>
       <span id="gacha-banner-note" class="gb-note"></span>
     </button>
-    <!-- 営業ページ作成ツール（利用権がある人だけ表示。ガチャのすぐ下） -->
+    <!-- 営業ページ作成ツール（全員に表示。持っていない人が押すと「コインを使う」の営業ツールを開く。ガチャのすぐ下） -->
     <div id="lp-tool-banner" style="display:none;margin:-2px 0 14px;">
-      <button class="lp-banner" onclick="openLpTool()">
+      <button class="lp-banner" onclick="tapLpBanner()">
         <span class="lpb-glow"></span><span class="lpb-shine"></span>
         <span class="lpb-fl"><img src="lp/f2.webp" alt=""><img src="lp/f3.webp" alt=""><img src="lp/f1.webp" alt=""></span>
-        <span class="lpb-tx"><span class="lpb-k">SALES TOOL</span><span class="lpb-t">営業ページ作成</span><span class="lpb-s">業種別のチラシとページ</span></span>
-        <span class="lpb-go">開く ›</span>
+        <span class="lpb-tx"><span class="lpb-k">SALES TOOL</span><span class="lpb-t">営業ページ作成</span><span class="lpb-s" id="lpb-sub">業種別のチラシとページ</span></span>
+        <span class="lpb-go" id="lpb-go">開く ›</span>
       </button>
     </div>
     <div class="quick-actions">
@@ -1822,7 +1822,7 @@ function renderServiceToggles() {
     </div>` + USE_ITEMS.map(item => {
     const isOn = !_disabledServices.has(item.id);
     return `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);">
-      <div style="font-size:13px;">${item.icon} ${item.name}${item.soon ? '<br><span style="font-size:11px;color:var(--dim);">準備中（items.js の soon）：管理者にだけ見えています</span>' : ''}</div>
+      <div style="font-size:13px;">${item.icon} ${item.name}${isOn ? '' : '<br><span style="font-size:11px;color:var(--dim);">OFF：だれにも表示されません</span>'}</div>
       <button onclick="toggleService('${item.id}')" style="padding:4px 16px;border-radius:20px;border:none;cursor:pointer;font-size:12px;font-weight:700;font-family:'Noto Sans JP',sans-serif;background:${isOn ? '#4caf50' : 'var(--d4)'};color:${isOn ? '#fff' : 'var(--dim)'};">${isOn ? 'ON' : 'OFF'}</button>
     </div>`;
   }).join('');
@@ -1873,9 +1873,8 @@ function renderUseMenu() {
   const kondanCard = document.getElementById('kondan-card');
   if (kondanCard) kondanCard.style.display = (rankKey === 'gold') ? 'flex' : 'none';
   // 安い順に並べる（要相談＝価格なしは一番下）
-  const isAdm = !!(window._userData && window._userData.isAdmin);
-  // "soon": true（準備中）の品目は、管理者にだけ見せる
-  const sortedItems = USE_ITEMS.filter(item => (!item.rankOnly || item.rankOnly === rankKey) && !_disabledServices.has(item.id) && (!item.soon || isAdm)).slice().sort(function(a, b) {
+  // 見せるかどうかは、管理画面のスイッチ（ON/OFF）だけで決まる
+  const sortedItems = USE_ITEMS.filter(item => (!item.rankOnly || item.rankOnly === rankKey) && !_disabledServices.has(item.id)).slice().sort(function(a, b) {
     const pa = a.prices ? a.prices[rankKey] : undefined;
     const pb = b.prices ? b.prices[rankKey] : undefined;
     if (pa === undefined && pb === undefined) return 0;
@@ -2119,14 +2118,33 @@ function openBuyFromUrl() {
 async function checkLpRightsOnLoad(uid) {
   try {
     const snap = await getDoc(doc(db, 'lp_rights', uid));
-    const el = document.getElementById('lp-tool-banner');
-    if (el) el.style.display = snap.exists() ? 'block' : 'none';
     const was = JSON.stringify(window._lpItems || {});
     window._lpItems = lpOwnedMap(snap.exists() ? snap.data() : null);
     window._lpOwned = snap.exists();
+    // ボタンは全員に出す。持っていない人には「業種を選んで購入できます」と書き添える
+    const el = document.getElementById('lp-tool-banner');
+    if (el) el.style.display = 'block';
+    const canOpen = lpCanOpen();
+    const sub = document.getElementById('lpb-sub'), go = document.getElementById('lpb-go');
+    if (sub) sub.textContent = canOpen ? '業種別のチラシとページ' : '業種を選んで購入できます';
+    if (go) go.textContent = canOpen ? '開く ›' : '選ぶ ›';
     if (was !== JSON.stringify(window._lpItems) && window.renderUseMenu) window.renderUseMenu();
   } catch(e) {}
 }
+
+// ツールを開ける人：1つでも買った人と、管理者（ツール側でも管理者は全部の業種を使える）
+function lpCanOpen() { return !!(window._lpOwned || (window._userData && window._userData.isAdmin)); }
+// トップのボタン：開ける人はツールへ。持っていない人は「コインを使う」で営業ツールを選んだ状態にする
+window.tapLpBanner = function() {
+  if (lpCanOpen()) { openLpTool(); return; }
+  const rankKey = getMyRank();
+  const idx = USE_ITEMS.findIndex(i => i.type === 'lp-tool' && (!i.rankOnly || i.rankOnly === rankKey) && !_disabledServices.has(i.id) && document.getElementById('use-select-' + USE_ITEMS.indexOf(i)));
+  openModal('modal-use');
+  if (idx < 0) { showToast('⚠️ 営業ツールは、いまは選べません'); return; }
+  selectUseItem(idx);
+  const el = document.getElementById('use-select-' + idx); if (el) el.scrollIntoView({ block: 'center' });
+  showToast('🏢 作りたい業種の営業ツールを選んでください');
+};
 
 // 営業ページ作成ツールを開く（本人のログイン証明を、URLに載せずに送る）
 window.openLpTool = async function() {
