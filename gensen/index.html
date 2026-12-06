@@ -386,6 +386,13 @@ body::before{background:radial-gradient(ellipse at 20% 0%,rgba(212,175,55,.10) 0
 .name-warning{background:#fff8e6!important;border-color:rgba(168,116,11,.45)!important;}
 .name-warning-title{color:#8a5d00!important;}
 .name-warning-body{color:#5a4410!important;line-height:1.8;}
+
+/* 管理画面：使わない特典は折りたたむ */
+details#perk-admin>summary{cursor:pointer;list-style:none;font-weight:700;font-size:14px;color:var(--dim);display:flex;align-items:center;gap:8px;}
+details#perk-admin>summary::-webkit-details-marker{display:none;}
+details#perk-admin>summary::after{content:"開く ▸";margin-left:auto;font-size:12px;font-weight:700;color:#2a7a4b;}
+details#perk-admin[open]>summary{margin-bottom:12px;color:var(--text);}
+details#perk-admin[open]>summary::after{content:"閉じる ▾";}
 </style>
 </head>
 <body>
@@ -752,8 +759,8 @@ body::before{background:radial-gradient(ellipse at 20% 0%,rgba(212,175,55,.10) 0
         <button class="btn-secondary" onclick="loadAdminPosts()" style="font-size:12px;padding:10px;">🔄 最新に更新</button>
         <div id="admin-posts"><div class="loading">読み込み中...</div></div>
       </div>
-      <div class="card" id="perk-admin">
-        <div class="section-title">● 特典コンテンツ（課題を出した人だけに表示）</div>
+      <details class="card" id="perk-admin">
+        <summary>● 特典（今回は使わない）</summary>
         <div style="font-size:12px;color:var(--dim);margin-bottom:12px;line-height:1.7;">URLとパスワードは、ここに入れます（公開ページには書かれません）。「対象にする」を押した人が、コイン画面で、上のコインを使うと、中身が見られます。</div>
         <input class="form-input" type="text" id="perk-title" placeholder="見出し（例：Note記事生成ツール）" maxlength="60" autocomplete="off">
         <input class="form-input" type="text" id="perk-url" placeholder="ツールのURL（https://…）" autocomplete="off">
@@ -767,7 +774,7 @@ body::before{background:radial-gradient(ellipse at 20% 0%,rgba(212,175,55,.10) 0
         <div style="font-size:12px;color:var(--dim);margin-bottom:8px;">次の課題を、すべて提出した人が対象です</div>
         <div id="perk-assign-pick" style="margin-bottom:12px;"></div>
         <div id="perk-eligible"></div>
-      </div>
+      </details>
     </div>
 
     <div id="admin-tab-offer" style="display:none;">
@@ -2319,6 +2326,7 @@ function renderPost(p, forAdmin, extraHtml){
     ${kunioReplyHtml(p.kunioReply)}
     ${badge}
     <div class="post-actions">
+      ${forAdmin?'<button class="btn-grant" style="margin-right:6px;" onclick="makeAiDraft(this)">✨ 返信を作る</button>':''}
       ${forAdmin?'<button class="btn-text" style="color:var(--gold);font-weight:700;" onclick="copyDraft(this)">📋 返信の下書き用にコピー</button>':''}
       <button class="btn-text" onclick="toggleComments(this,${forAdmin?'true':'false'})">${(mine||forAdmin)?'💬 やりとりを見る・返信する':'💬 やりとりを見る'}</button>
       ${likeHtml}
@@ -2431,6 +2439,55 @@ window.copyDraft = async function(btn){
   showToast(ok ? '📋 コピーしました。AIチャットに貼ってください' : '❌ コピーできませんでした');
   const box = post.querySelector('.comments-box');
   if(ok && box.style.display==='none'){ box.style.display='block'; await renderComments(box, post.dataset.id, true); }
+};
+// ✨ 返信を作る：KUNIOさん専用。サーバーの「下書き係」に頼んで、返信欄に下書きを入れる（送信はしない）
+const DRAFT_API_URL = 'https://zerocostrecyclers.com/gensen_ai/draft.php';
+window.makeAiDraft = async function(btn){
+  if(btn.disabled) return;
+  const post = btn.closest('.post');
+  const kind = ((post.querySelector('.post-tag')||{}).innerText || '投稿').trim();
+  const body = ((post.querySelector('.draft-src')||{}).innerText || '').trim();
+  if(!body){ showToast('提出内容が見つかりません'); return; }
+  if(!currentUser){ showToast('ログインし直してください'); return; }
+  const label = btn.textContent;
+  btn.disabled = true; btn.textContent = '✨ 作成中…（10秒ほど）';
+  let timer = null;
+  try{
+    const token = await currentUser.getIdToken();
+    const ctrl = new AbortController();
+    timer = setTimeout(()=>ctrl.abort(), 100000);
+    let res;
+    try{
+      res = await fetch(DRAFT_API_URL, { method:'POST', signal:ctrl.signal,
+        headers:{ 'Authorization':'Bearer '+token, 'Content-Type':'application/json' },
+        body: JSON.stringify({ kind, body }) });
+    }catch(e){
+      throw new Error('下書き係につながりませんでした（準備中か、通信が不安定です）');
+    }
+    const j = await res.json().catch(()=>null);
+    if(!j || !j.ok) throw new Error((j && j.error) || '作れませんでした。もう一度どうぞ');
+    const box = post.querySelector('.comments-box');
+    if(box.style.display==='none'){ box.style.display='block'; await renderComments(box, post.dataset.id, true); }
+    let ta = box.querySelector('.reply-input');
+    if(!ta){ await renderComments(box, post.dataset.id, true); ta = box.querySelector('.reply-input'); }
+    if(!ta) throw new Error('返信欄が見つかりません');
+    if(ta.value.trim() && !confirm('返信欄にすでに文字があります。AIの下書きで置き換えますか？')) return;
+    ta.value = String(j.draft).slice(0, 500);
+    ta.style.minHeight = '130px';
+    box.querySelectorAll('.ai-hint').forEach(e=>e.remove());
+    const hint = document.createElement('div');
+    hint.className = 'ai-hint';
+    hint.style.cssText = 'font-size:12px;color:var(--gold);font-weight:700;margin-top:10px;line-height:1.6;';
+    hint.textContent = '✨ AIの下書きです（まだ送られていません）。読んで、直したいところを直してから「送信」を押してください。';
+    ta.parentElement.parentElement.insertBefore(hint, ta.parentElement);
+    ta.focus();
+    showToast('✨ 下書きを返信欄に入れました' + (j.yen!=null ? '（約'+j.yen+'円）' : ''));
+  }catch(e){
+    showToast('❌ ' + (e.message || '作れませんでした'));
+  }finally{
+    if(timer) clearTimeout(timer);
+    btn.disabled = false; btn.textContent = label;
+  }
 };
 // ── 管理画面：受付・公開の切り替えを「2つのボタン」にする（中の仕組みは、元のチェックをそのまま使う） ──
 const SWITCHES = [
@@ -2866,8 +2923,8 @@ function renderBoard(){
     const got = window._gotLabels || new Set();
     const open = items.filter(x=>!got.has(x.label)), done = items.filter(x=>got.has(x.label));
     br.innerHTML = open.length
-      ? `<div class="card"><div class="section-title">🔑 ${escHtml(cur.title)}の合言葉</div>
-          <div style="font-size:12px;color:var(--dim);margin-bottom:12px;line-height:1.7;">生放送でお伝えした合言葉を入力すると、コインがもらえます。（同じ合言葉は1人1回まで）</div>
+      ? `<div class="card"><div class="section-title">🔑 生放送の合言葉（わかる方だけ・未記入でもOK）</div>
+          <div style="font-size:12px;color:var(--dim);margin-bottom:12px;line-height:1.7;">生放送に参加していて、合言葉がわかる方は、ご記入ください。コインがもらえます。書かなくても、課題は提出できます。課題を提出したあとに、ここだけ入れるのもOKです。（同じ合言葉は1人1回まで）</div>
           <input class="form-input" type="text" id="board-redeem-input" placeholder="合言葉" autocomplete="off" autocapitalize="off" onkeydown="if(event.key==='Enter' && !event.isComposing && event.keyCode!==229)redeemCode('board')">
           <button class="btn-primary" id="board-redeem-btn" onclick="redeemCode('board')" style="margin-bottom:0;">受け取る</button></div>`
       : (done.length ? '<div style="font-size:13px;color:var(--gb);font-weight:700;margin-bottom:14px;">✅ この回の合言葉は、受け取り済みです</div>' : '');
