@@ -2469,19 +2469,23 @@ function renderPost(p, forAdmin, extraHtml){
     ${linkHtml}
     ${editHtml}
     <div class="reaction-line">${reactionBadge(p.reaction)}</div>
-    ${kunioReplyHtml(p.kunioReply)}
+    <div class="kr-wrap">${kunioReplyHtml(p.kunioReply)}</div>
     ${badge}
     <div class="post-actions">
       ${forAdmin?'<button class="btn-grant" style="margin-right:6px;" onclick="makeAiDraft(this)">✨ 返信を作る</button>':''}
       ${forAdmin?'<button class="btn-text" style="color:var(--gold);font-weight:700;" onclick="copyDraft(this)">📋 返信の下書き用にコピー</button>':''}
-      <button class="btn-text" onclick="toggleComments(this,${forAdmin?'true':'false'})">${(mine||forAdmin)?'💬 やりとりを見る・返信する':'💬 やりとりを見る'}</button>
+      <button class="btn-text" onclick="toggleComments(this,${forAdmin?'true':'false'})">${forAdmin?'💬 やりとりを全部見る':mine?'💬 やりとりを見る・返信する':'💬 やりとりを見る'}</button>
       ${likeHtml}
       ${(mine&&!forAdmin&&isIntro)?`<button class="btn-text" onclick="editIntro()">✏️ 編集する</button>`:''}
       ${(mine&&!forAdmin&&!isIntro)?`<button class="btn-text" onclick="editPost(this)">✏️ 編集する</button>`:''}
       ${(mine&&!forAdmin)?`<button class="btn-text" style="color:var(--red);" onclick="deleteMyPost(this)">🗑 削除</button>`:''}
     </div>
+    ${forAdmin?`<div class="quick-reply" style="display:flex;gap:8px;margin-top:10px;align-items:stretch;">
+      <textarea class="form-textarea qr-input" maxlength="500" rows="2" placeholder="ここに返信を書いて「送信」（改行できます）" style="margin:0;flex:1;min-height:56px;"></textarea>
+      <button class="btn-grant" style="flex:none;min-width:72px;" onclick="submitQuickReply(this)">送信</button></div>`:''}
+    ${forAdmin?'<div class="comments-box" style="display:none;margin-top:8px;"></div>':''}
     ${extraHtml||''}
-    <div class="comments-box" style="display:none;margin-top:8px;"></div>
+    ${forAdmin?'':'<div class="comments-box" style="display:none;margin-top:8px;"></div>'}
   </div>`;
 }
 
@@ -2612,15 +2616,18 @@ window.makeAiDraft = async function(btn){
     }
     const j = await res.json().catch(()=>null);
     if(!j || !j.ok) throw new Error((j && j.error) || '作れませんでした。もう一度どうぞ');
+    let ta = post.querySelector('.qr-input');
     const box = post.querySelector('.comments-box');
-    if(box.style.display==='none'){ box.style.display='block'; await renderComments(box, post.dataset.id, true); }
-    let ta = box.querySelector('.reply-input');
-    if(!ta){ await renderComments(box, post.dataset.id, true); ta = box.querySelector('.reply-input'); }
+    if(!ta){
+      if(box.style.display==='none'){ box.style.display='block'; await renderComments(box, post.dataset.id, true); }
+      ta = box.querySelector('.reply-input');
+      if(!ta){ await renderComments(box, post.dataset.id, true); ta = box.querySelector('.reply-input'); }
+    }
     if(!ta) throw new Error('返信欄が見つかりません');
     if(ta.value.trim() && !confirm('返信欄にすでに文字があります。AIの下書きで置き換えますか？')) return;
     ta.value = String(j.draft).slice(0, 500);
     ta.style.minHeight = '130px';
-    box.querySelectorAll('.ai-hint').forEach(e=>e.remove());
+    post.querySelectorAll('.ai-hint').forEach(e=>e.remove());
     const hint = document.createElement('div');
     hint.className = 'ai-hint';
     hint.style.cssText = 'font-size:12px;color:var(--gold);font-weight:700;margin-top:10px;line-height:1.6;';
@@ -2984,6 +2991,28 @@ window.submitComment = async function(el){
     if(!_me) await syncKunioReply(post.dataset.id);
     await renderComments(box, post.dataset.id, !_me);
   }catch(e){ showToast('コメントできませんでした：'+(e.code||e.message)); }
+};
+
+// 管理者：投稿のすぐ下の返信欄から送る（やりとりを開かなくてよい）
+window.submitQuickReply = async function(btn){
+  const post = btn.closest('.post'); const input = post.querySelector('.qr-input');
+  const text = (input.value||'').trim();
+  const who = commentIdentity();
+  if(!who){ showToast('ログインし直してください'); return; }
+  if(!text){ showToast('返信を書いてください'); return; }
+  btn.disabled = true;
+  try{
+    await addDoc(collection(db,'seminar_posts',post.dataset.id,'comments'),
+      { uid:who.uid, name:who.name, text, createdAt:serverTimestamp() });
+    await syncKunioReply(post.dataset.id);
+    input.value = '';
+    post.querySelectorAll('.ai-hint').forEach(e=>e.remove());
+    const kw = post.querySelector('.kr-wrap'); if(kw) kw.innerHTML = kunioReplyHtml({ text, at: Timestamp.now() });
+    const box = post.querySelector('.comments-box');
+    if(box && box.style.display!=='none') await renderComments(box, post.dataset.id, true);
+    showToast('✅ 返信しました');
+  }catch(e){ showToast('返信できませんでした：'+(e.code||e.message)); }
+  finally{ btn.disabled = false; }
 };
 
 window.deleteComment = async function(btn){
