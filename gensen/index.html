@@ -591,7 +591,10 @@ details#perk-admin[open]>summary::after{content:"閉じる ▾";}
       </div>
       </div>
       <div class="card">
-        <div class="section-title" id="feed-title">📋 みんなの投稿</div>
+        <div id="feed-title" style="margin:-4px 0 14px;padding:14px 16px;border-radius:14px;border:1.5px solid #c9a23f;background:radial-gradient(ellipse at 15% 0%,#2b4a39 0%,#13241b 60%,#0b130e 100%);color:#f3dfa0;">
+          <div id="feed-title-main" style="font-size:17px;font-weight:900;line-height:1.4;">👀 みんなの投稿を読んでみよう！</div>
+          <div style="font-size:12px;color:rgba(243,223,160,.8);margin-top:4px;line-height:1.6;">ほかの人の書き方や考え方は、とても参考になります。</div>
+        </div>
         <div id="board-feed"><div class="loading">読み込み中...</div></div>
       </div>
     </div>
@@ -3135,7 +3138,7 @@ function renderBoard(){
       document.getElementById('post-card-title').textContent = '✍️ ' + cur.title + 'を提出する';
     }
   } else { wrap.style.display = 'none'; card.style.display = 'none'; sel.innerHTML = ''; mySub.innerHTML = ''; }
-  document.getElementById('feed-title').textContent = isIntro ? '👋 みんなの自己紹介' : ('📋 ' + (cur ? cur.title : '') + ' みんなの投稿');
+  document.getElementById('feed-title-main').textContent = isIntro ? '👀 みんなの自己紹介を読んでみよう！' : ('👀 みんなの' + (cur ? '「' + cur.title + '」' : '課題') + 'を読んでみよう！');
   const posts = filterPosts(_boardPosts, _boardFilter);
   feed.innerHTML = posts.length
     ? posts.map(p=>renderPost(p,false)).join('')
@@ -3176,6 +3179,7 @@ const PLATFORMS = ['メルカリ','ヤフオク','アマゾン','その他'];
 let _myIntro = null;
 let _introEditing = false;
 
+const GOALS = ['月1万円くらい','月3万円くらい','月5万円くらい','月10万円くらい','月20万円くらい','月30万円くらい','月50万円くらい','月100万円以上'];
 function renderIntroBody(i){
   const pl = (i.platforms||[]).map(x => (x==='その他' && i.expNote) ? ('その他：'+i.expNote) : x);
   const exp = (i.exp==='あり') ? 'あり' + (pl.length ? `（${pl.map(escHtml).join('・')}）` : '') : 'なし';
@@ -3185,6 +3189,7 @@ function renderIntroBody(i){
       <span class="intro-chip">古物商許可証：${escHtml(i.kobutsu||'')}</span>
       <span class="intro-chip">物販経験：${exp}</span>
       ${i.pastSeminar?`<span class="intro-chip">過去のKUNIOセミナー参加：${escHtml(i.pastSeminar)}</span>`:''}
+      ${i.goal?`<span class="intro-chip">💰 稼ぎたい額：${escHtml(i.goal)}</span>`:''}
     </div>
     ${(i.expNote && !(i.platforms||[]).includes('その他'))?`<div class="post-text" style="font-size:13px;color:var(--dim);">${escHtml(i.expNote)}</div>`:''}
     <div class="intro-q">参加した理由</div>
@@ -3198,7 +3203,7 @@ function buildIntroText(i){
     ? 'あり' + (pl.length ? `（${pl.join('・')}）` : '') + ((i.expNote && !(i.platforms||[]).includes('その他')) ? ` ${i.expNote}` : '')
     : 'なし';
   return ['【自己紹介】', `都道府県：${i.pref}`, `年代：${i.age}`, `古物商許可証：${i.kobutsu}`,
-          `物販経験：${exp}`, i.pastSeminar ? `過去のKUNIOセミナー参加：${i.pastSeminar}` : '', `参加した理由：${i.reason}`, i.comment ? `自由コメント：${i.comment}` : ''].filter(Boolean).join('\n');
+          `物販経験：${exp}`, i.pastSeminar ? `過去のKUNIOセミナー参加：${i.pastSeminar}` : '', i.goal ? `毎月稼ぎたい額：${i.goal}` : '', `参加した理由：${i.reason}`, i.comment ? `自由コメント：${i.comment}` : ''].filter(Boolean).join('\n');
 }
 
 function renderIntroCard(){
@@ -3247,6 +3252,8 @@ function renderIntroCard(){
     </div>
     <div class="intro-label">過去にリサイクルマスターKUNIOのセミナーに参加したことはありますか？<span class="req">必須</span></div>
     <div class="intro-radio">${radio('intro-past','あり',v.pastSeminar)}${radio('intro-past','なし',v.pastSeminar)}</div>
+    <div class="intro-label">毎月いくら稼ぎたいですか？<span class="req">必須</span></div>
+    <select id="intro-goal" class="form-input" style="margin-bottom:0;"><option value="">選択してください</option>${opts(GOALS, v.goal)}</select>
     <div class="intro-label">なぜ今回参加しましたか？<span class="req">必須</span></div>
     <textarea id="intro-reason" class="form-textarea" maxlength="1000" placeholder="参加したきっかけや期待していることを書いてください">${escHtml(v.reason||'')}</textarea>
     <div class="intro-label">自由コメント</div>
@@ -3288,11 +3295,13 @@ window.submitIntro = async function(){
   if(!kobutsu){ showToast('古物商許可証の「あり・なし」を選んでください'); return; }
   if(!exp){ showToast('物販経験の「あり・なし」を選んでください'); return; }
   if(!past){ showToast('過去のセミナー参加の「あり・なし」を選んでください'); return; }
+  const goal = val('intro-goal');
+  if(!goal){ showToast('毎月いくら稼ぎたいかを選んでください'); return; }
   if(!reason){ showToast('参加した理由を書いてください'); return; }
   const platforms = exp==='あり' ? [...document.querySelectorAll('.intro-platform:checked')].map(c=>c.value) : [];
   const expNote   = (exp==='あり' && platforms.includes('その他')) ? val('intro-exp-note').trim() : '';
   if(platforms.includes('その他') && !expNote){ showToast('「その他」の内容を入力してください'); return; }
-  const intro = { pref, age, kobutsu, exp, platforms, expNote, pastSeminar: past, reason, comment };
+  const intro = { pref, age, kobutsu, exp, platforms, expNote, pastSeminar: past, goal, reason, comment };
   const text = buildIntroText(intro);
   const id = 'intro_' + currentUser.uid;
   const btn = document.getElementById('intro-btn');
