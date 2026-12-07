@@ -393,6 +393,33 @@ details#perk-admin>summary::-webkit-details-marker{display:none;}
 details#perk-admin>summary::after{content:"開く ▸";margin-left:auto;font-size:12px;font-weight:700;color:#2a7a4b;}
 details#perk-admin[open]>summary{margin-bottom:12px;color:var(--text);}
 details#perk-admin[open]>summary::after{content:"閉じる ▾";}
+
+/* 営業ツール（セミナー特典）の入口：KUNIO-COINと同じ見た目 */
+@keyframes tlshine{0%,55%{background-position:130% 0}100%{background-position:-130% 0}}
+.tl-banner{position:relative;display:flex;align-items:center;width:100%;height:110px;margin-bottom:16px;padding:0 14px 0 120px;border:2px solid transparent;border-radius:18px;cursor:pointer;overflow:hidden;text-align:left;font-family:'Noto Sans JP',sans-serif;
+  background:linear-gradient(120deg,#031a12,#06291c 55%,#0b3a28) padding-box,linear-gradient(120deg,#c8ffdc,#14b886 35%,#0a5c40 65%,#69f0ae) border-box;box-shadow:0 8px 26px rgba(20,184,134,.25),inset 0 0 30px rgba(105,240,174,.1)}
+.tl-banner:active{transform:scale(.98)}
+.tl-glow{position:absolute;left:-30px;top:-50px;width:200px;height:220px;background:radial-gradient(circle,rgba(105,240,174,.35),transparent 65%);pointer-events:none}
+.tl-shine{position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.22) 48%,transparent 60%);background-size:250% 100%;animation:tlshine 3.6s ease-in-out infinite;pointer-events:none}
+.tl-fl{position:absolute;left:14px;top:12px;width:100px;height:86px}
+.tl-fl img{position:absolute;width:52px;border-radius:3px;box-shadow:0 4px 10px rgba(0,0,0,.6);border:1.5px solid #fff}
+.tl-fl img:nth-child(1){left:0;top:10px;transform:rotate(-12deg)}
+.tl-fl img:nth-child(2){left:44px;top:8px;transform:rotate(10deg)}
+.tl-fl img:nth-child(3){left:22px;top:2px;transform:rotate(-1deg);z-index:2}
+.tl-tx{position:relative;z-index:1;display:flex;flex-direction:column;flex:1;min-width:0}
+.tl-k{font-family:'Bebas Neue',sans-serif;letter-spacing:3px;white-space:nowrap;font-size:12px;color:#ffd54f;opacity:.95}
+.tl-t{font-size:19px;font-weight:900;line-height:1.15;color:#fff;white-space:nowrap}
+.tl-s{font-size:11px;font-weight:700;color:#fff;margin-top:5px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl-go{position:relative;z-index:1;flex:none;margin-left:8px;padding:9px 14px;border-radius:30px;background:linear-gradient(135deg,#b9f6ca,#14b886);color:#00210c;font-weight:900;font-size:15px;box-shadow:0 4px 14px rgba(20,184,134,.5)}
+.tl-go.lock{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.35);box-shadow:none;font-size:13px}
+@media (max-width:380px){.tl-banner{padding-left:104px}.tl-fl{transform:scale(.85);transform-origin:left center}.tl-t{font-size:17px}}
+#tl-pop{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(6,10,7,.74)}
+#tl-pop .tl-pc{max-width:360px;width:100%;border-radius:20px;padding:26px 22px;text-align:center;color:#fff;
+  background:linear-gradient(120deg,#031a12,#06291c 55%,#0b3a28) padding-box,linear-gradient(120deg,#c8ffdc,#14b886 35%,#0a5c40 65%,#69f0ae) border-box;border:2px solid transparent}
+#tl-pop .tl-pc h3{margin:6px 0 12px;font-size:18px;font-weight:900}
+#tl-pop .tl-pc p{margin:0 0 18px;font-size:14px;line-height:1.8;font-weight:700}
+#tl-pop .tl-pc ul{list-style:none;padding:0;margin:0 0 18px;text-align:left;display:inline-block;font-size:13px;line-height:2}
+#tl-pop .tl-pc button{border:0;border-radius:30px;padding:11px 26px;font-weight:900;font-size:15px;background:linear-gradient(135deg,#b9f6ca,#14b886);color:#00210c;cursor:pointer}
 </style>
 </head>
 <body>
@@ -1216,7 +1243,7 @@ async function loadAdminData(){
   if(icTg){ icTg.checked = !!(cfgSnap.exists() && cfgSnap.data().introClosed === true); setIntroClosedLabel(); }
 
   const snap = await getDocs(collection(db,'seminar_users'));
-  await loadToolGifts();
+  await Promise.all([loadToolGifts(), loadToolProgress()]);
   const emailMap = {};
   try{ (await getDocs(collection(db,'seminar_private'))).forEach(p=>{ emailMap[p.id]=p.data().email; }); }catch(e){}
   // まとめて配布リスト更新
@@ -1625,22 +1652,41 @@ async function toolApi(body){
   if(!j) throw new Error('営業ツールのサーバーにつながりませんでした（' + r.status + '）');
   return j;
 }
-// 参加者：受け取っていれば「営業ツールを開く」カードを出す
+// 参加者：全員に「営業ツール」の入口を出す。受け取った人は開ける。まだの人は、押すと条件を案内する
+window._toolState = 'none';   // none（まだ）／gift（受け取った）／moved（KUNIO-COINへ引き継ぎ済み）
 async function loadToolCard(){
   const el = document.getElementById('tool-card'); if(!el) return;
-  el.innerHTML = '';
+  const draw = () => {
+    const st = window._toolState;
+    el.innerHTML = `<button class="tl-banner" onclick="tapToolBanner(this)">
+      <span class="tl-glow"></span><span class="tl-shine"></span>
+      <span class="tl-fl"><img src="../lp/f2.webp" alt=""><img src="../lp/f3.webp" alt=""><img src="../lp/f1.webp" alt=""></span>
+      <span class="tl-tx"><span class="tl-k">SEMINAR BONUS</span><span class="tl-t">営業ページ作成</span>
+        <span class="tl-s">${st==='gift' ? '不動産業者向け・チラシとページ' : st==='moved' ? 'KUNIO-COINへ引き継ぎ済み' : '不動産業者向け'}</span></span>
+      <span class="tl-go${st==='gift' ? '' : ' lock'}">${st==='gift' ? '開く ›' : st==='moved' ? '案内 ›' : '🔒 特典'}</span></button>`;
+  };
+  window._toolState = 'none'; draw();
   try{
     const j = await toolApi({ act:'status' });
-    if(!j.ok || (!j.gift && !j.moved)) return;
-    el.innerHTML = j.moved
-      ? `<div class="card"><div class="section-title">🏢 営業ツール（不動産業者向け）</div>
-          <div style="font-size:13px;color:var(--dim);line-height:1.7;">KUNIO-COINに引き継ぎました。これからは、KUNIO-COINのトップにある「営業ページ作成」から開いてください。</div></div>`
-      : `<div class="card" style="border-color:#c9a23f;">
-          <div class="section-title">🎁 セミナー特典：営業ツール（不動産業者向け）</div>
-          <div style="font-size:13px;color:var(--dim);line-height:1.7;margin-bottom:12px;">不動産屋さんに配るチラシと営業ページを作れます。<br>※ページを作るには、古物商許可番号が必要です。</div>
-          <button class="btn-primary" onclick="openToolFromGensen(this)" style="margin-bottom:0;">🏢 営業ツールを開く</button></div>`;
+    if(j.ok) window._toolState = j.moved ? 'moved' : j.gift ? 'gift' : 'none';
   }catch(e){ console.error(e); }
+  draw();
 }
+function toolPop(title, html){
+  const old = document.getElementById('tl-pop'); if(old) old.remove();
+  const ov = document.createElement('div'); ov.id = 'tl-pop'; ov.setAttribute('role','dialog');
+  ov.innerHTML = `<div class="tl-pc"><div style="font-size:34px;">🏢</div><h3>${title}</h3>${html}<button onclick="document.getElementById('tl-pop').remove()">閉じる</button></div>`;
+  ov.addEventListener('click', e => { if(e.target === ov) ov.remove(); });
+  document.body.appendChild(ov);
+}
+window.tapToolBanner = function(btn){
+  const st = window._toolState;
+  if(st === 'gift'){ openToolFromGensen(btn); return; }
+  if(st === 'moved'){ toolPop('KUNIO-COINに引き継ぎました', '<p>これからは、KUNIO-COINのトップにある<br>「営業ページ作成」から開いてください。</p>'); return; }
+  toolPop('セミナー参加者の特典です', `<p>課題の提出と自己紹介を達成し、<br>KUNIOからOKが出てから<br>ご利用いただけます。</p>
+    <ul><li>① 自己紹介を投稿する</li><li>② 課題を2つ提出する</li><li>③ KUNIOからOKをもらう</li></ul>
+    <p style="font-size:12px;font-weight:400;opacity:.85;margin-top:-6px;">※ページを作るには、古物商許可番号が必要です。</p>`);
+};
 window.openToolFromGensen = async function(btn){
   if(btn){ btn.disabled = true; }
   showToast('⏳ 営業ツールを開いています...');
@@ -1657,6 +1703,26 @@ async function loadToolGifts(){
   try{ const j = await toolApi({ act:'list' }); window._toolGifts = j.ok ? (j.gifts || {}) : null; }
   catch(e){ window._toolGifts = null; console.error(e); }
 }
+// 管理者：特典の条件（自己紹介を出した ＋ KUNIOが👍か🔥を付けた課題が、別々の課題で2つ）
+window._toolProgress = null;
+async function loadToolProgress(){
+  try{
+    const ps = await getDocs(collection(db,'seminar_posts'));
+    const pr = {};
+    ps.forEach(d=>{
+      const p = d.data(); const u = p.uid; if(!u) return;
+      const x = pr[u] || (pr[u] = { intro:false, ok:new Set() });
+      if(d.id === 'intro_'+u || p.type === 'intro') x.intro = true;
+      else if(p.assignmentId && (p.reaction === 'like' || p.reaction === 'super')) x.ok.add(p.assignmentId);
+    });
+    window._toolProgress = pr;
+  }catch(e){ window._toolProgress = null; console.error(e); }
+}
+function toolProgressOf(uid){
+  const x = (window._toolProgress || {})[uid];
+  const intro = !!(x && x.intro), n = x ? x.ok.size : 0;
+  return { intro, n, done: intro && n >= 2 };
+}
 function toolGiftBtn(uid, name){
   const g = window._toolGifts;
   const st = 'margin-left:auto;font-size:11px;padding:6px 10px;border-radius:8px;cursor:pointer;font-weight:700;';
@@ -1664,11 +1730,20 @@ function toolGiftBtn(uid, name){
   const x = g[uid];
   if(x && x.moved) return `<span style="font-size:11px;color:var(--dim);">🏢 KUNIO-COINへ引き継ぎ済み</span>`;
   if(x) return `<button style="${st}background:rgba(255,213,79,.15);border:1px solid rgba(255,213,79,.5);color:var(--gold);" data-name="${escHtml(name)}" onclick="toggleToolGift('${uid}',this.dataset.name,false)">🏢 渡し済み（取り消す）</button>`;
-  return `<button style="${st}background:rgba(105,240,174,.12);border:1px solid rgba(105,240,174,.35);color:var(--gb);" data-name="${escHtml(name)}" onclick="toggleToolGift('${uid}',this.dataset.name,true)">🏢 営業ツールを渡す</button>`;
+  // まだ渡していない人：条件の進み具合を出す。そろった人だけボタンを目立たせる
+  const pg = toolProgressOf(uid);
+  const line = window._toolProgress === null ? '' :
+    `<span style="font-size:11px;color:${pg.done?'var(--gold)':'var(--dim)'};font-weight:700;white-space:nowrap;">自己紹介${pg.intro?'✅':'－'}　課題${Math.min(pg.n,2)}/2${pg.n>=2?'✅':''}</span>`;
+  const look = pg.done
+    ? 'background:linear-gradient(135deg,#ffe082,#ffc107);border:1px solid #c9a23f;color:#3a2a00;box-shadow:0 0 10px rgba(255,193,7,.45);'
+    : 'background:transparent;border:1px dashed rgba(105,240,174,.3);color:var(--dim);opacity:.75;';
+  return `<span style="margin-left:auto;display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;">${line}<button style="${st.replace('margin-left:auto;','')}${look}" data-name="${escHtml(name)}" data-done="${pg.done?1:0}" onclick="toggleToolGift('${uid}',this.dataset.name,true,this.dataset.done==='1')">🏢 ${pg.done?'条件クリア！営業ツールを渡す':'営業ツールを渡す'}</button></span>`;
 }
-window.toggleToolGift = async function(uid, name, give){
+window.toggleToolGift = async function(uid, name, give, done){
   const q = give
-    ? `${name} さんに、営業ツール（不動産業者向け）を渡しますか？\n\n自己紹介と課題2回にOKを出したか、確かめてから押してください。`
+    ? (done
+      ? `${name} さんに、営業ツール（不動産業者向け）を渡しますか？\n\n自己紹介あり・KUNIOのいいね付きの課題が2つ、そろっています。`
+      : `⚠️ ${name} さんは、まだ条件がそろっていません。\n（自己紹介を出している ＋ KUNIOのいいね付きの課題が、別々の課題で2つ）\n\nそれでも、営業ツール（不動産業者向け）を渡しますか？`)
     : `${name} さんの営業ツールを取り消しますか？\n\n取り消すと、営業ツールを開けなくなります（作ったページはそのまま見られます）。`;
   if(!confirm(q)) return;
   try{
