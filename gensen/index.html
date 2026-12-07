@@ -1208,6 +1208,7 @@ window.saveNameEdit = async function(){
   document.getElementById('display-band-name').textContent = name;
   document.getElementById('user-name-badge').textContent   = name.substring(0,8);
   if(_me) _me.bandName = name;
+  try{ if(!_myIntro || _introEditing) renderIntroCard(); }catch(e){}   // 自己紹介の「BANDの名前」も、すぐ新しい名前にする
   cancelNameEdit();
   showToast('✅ 名前を変更しました');
 };
