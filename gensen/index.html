@@ -2453,7 +2453,7 @@ function renderPost(p, forAdmin, extraHtml){
            : `<div class="post-link" style="color:var(--dim);">🔗 ${escHtml(p.link)}</div>`)
     : '';
   const isIntro = (p.type==='intro' && p.intro && typeof p.intro==='object');
-  const bodyHtml = isIntro ? renderIntroBody(p.intro) : `<div class="post-text">${escHtml(p.text||'')}</div>`;
+  const bodyHtml = isIntro ? renderIntroBody(p.intro, p.text) : `<div class="post-text">${escHtml(p.text||'')}</div>`;
   const tagHtml = isIntro ? '<div class="post-tag">👋 自己紹介</div>' : tag;
   const nLike = p.likeCount||0;
   const liked = _myLikes.has(p.id);
@@ -3181,7 +3181,9 @@ let _myIntro = null;
 let _introEditing = false;
 
 const GOALS = ['月1万円くらい','月3万円くらい','月5万円くらい','月10万円くらい','月20万円くらい','月30万円くらい','月50万円くらい','月100万円以上'];
-function renderIntroBody(i){
+function introGoal(i, text){ if(i && i.goal) return i.goal; const m = String(text||'').match(/毎月稼ぎたい額：([^\n]+)/); return m ? m[1].trim() : ''; }
+function renderIntroBody(i, text){
+  const goal = introGoal(i, text);
   const pl = (i.platforms||[]).map(x => (x==='その他' && i.expNote) ? ('その他：'+i.expNote) : x);
   const exp = (i.exp==='あり') ? 'あり' + (pl.length ? `（${pl.map(escHtml).join('・')}）` : '') : 'なし';
   return `<div class="intro-grid">
@@ -3190,7 +3192,7 @@ function renderIntroBody(i){
       <span class="intro-chip">古物商許可証：${escHtml(i.kobutsu||'')}</span>
       <span class="intro-chip">物販経験：${exp}</span>
       ${i.pastSeminar?`<span class="intro-chip">過去のKUNIOセミナー参加：${escHtml(i.pastSeminar)}</span>`:''}
-      ${i.goal?`<span class="intro-chip">💰 稼ぎたい額：${escHtml(i.goal)}</span>`:''}
+      ${goal?`<span class="intro-chip">💰 稼ぎたい額：${escHtml(goal)}</span>`:''}
     </div>
     ${(i.expNote && !(i.platforms||[]).includes('その他'))?`<div class="post-text" style="font-size:13px;color:var(--dim);">${escHtml(i.expNote)}</div>`:''}
     <div class="intro-q">参加した理由</div>
@@ -3254,7 +3256,7 @@ function renderIntroCard(){
     <div class="intro-label">過去にリサイクルマスターKUNIOのセミナーに参加したことはありますか？<span class="req">必須</span></div>
     <div class="intro-radio">${radio('intro-past','あり',v.pastSeminar)}${radio('intro-past','なし',v.pastSeminar)}</div>
     <div class="intro-label">毎月いくら稼ぎたいですか？<span class="req">必須</span></div>
-    <select id="intro-goal" class="form-input" style="margin-bottom:0;"><option value="">選択してください</option>${opts(GOALS, v.goal)}</select>
+    <select id="intro-goal" class="form-input" style="margin-bottom:0;"><option value="">選択してください</option>${opts(GOALS, introGoal(v, _introEditing && _myIntro ? _myIntro.text : ''))}</select>
     <div class="intro-label">なぜ今回参加しましたか？<span class="req">必須</span></div>
     <textarea id="intro-reason" class="form-textarea" maxlength="1000" placeholder="参加したきっかけや期待していることを書いてください">${escHtml(v.reason||'')}</textarea>
     <div class="intro-label">自由コメント</div>
@@ -3302,8 +3304,8 @@ window.submitIntro = async function(){
   const platforms = exp==='あり' ? [...document.querySelectorAll('.intro-platform:checked')].map(c=>c.value) : [];
   const expNote   = (exp==='あり' && platforms.includes('その他')) ? val('intro-exp-note').trim() : '';
   if(platforms.includes('その他') && !expNote){ showToast('「その他」の内容を入力してください'); return; }
-  const intro = { pref, age, kobutsu, exp, platforms, expNote, pastSeminar: past, goal, reason, comment };
-  const text = buildIntroText(intro);
+  const intro = { pref, age, kobutsu, exp, platforms, expNote, pastSeminar: past, reason, comment };
+  const text = buildIntroText(Object.assign({ goal }, intro));
   const id = 'intro_' + currentUser.uid;
   const btn = document.getElementById('intro-btn');
   btn.disabled = true; btn.textContent = '送信中...';
