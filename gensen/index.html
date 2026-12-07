@@ -454,6 +454,7 @@ details#perk-admin[open]>summary::after{content:"閉じる ▾";}
       <button id="user-tabbtn-board" class="tab-btn" onclick="switchTab('user','board')">📝 課題ボード</button>
     </div>
     <div id="user-tab-coin">
+    <div id="tool-card"></div>
     <div id="offer-card"></div>
     <div id="perk-card"></div>
     <div id="reply-news"></div>
@@ -985,7 +986,7 @@ window.doSignOut = async function(){ await signOut(auth); showScreen('screen-log
 
 onAuthStateChanged(auth, async(user)=>{
   try{ _me = null; _myIntro = null; _boardFilter = null; _adminFilter = null; }catch(e){}
-  ['perk-card','event-card','offer-card','join-card','intro-nudge','board-redeem','my-sub','board-feed','profile-body'].forEach(id=>{ const e=document.getElementById(id); if(e) e.innerHTML=''; });
+  ['tool-card','perk-card','event-card','offer-card','join-card','intro-nudge','board-redeem','my-sub','board-feed','profile-body'].forEach(id=>{ const e=document.getElementById(id); if(e) e.innerHTML=''; });
   try{ window._codeItems = []; window._gotLabels = new Set(); window._claimedAssign = new Set(); window._myPostsAll = []; }catch(e){}
   if(!user){ currentUser = null; showScreen('screen-login'); return; }
   currentUser = user;
@@ -1052,6 +1053,7 @@ onAuthStateChanged(auth, async(user)=>{
     }
 
     showScreen('screen-seminar');
+    loadToolCard();
     loadRanking(user.uid);
     loadUserCoinHistory(user.uid, ud.joinedAt);
     refreshIntroNudge();
@@ -1214,6 +1216,7 @@ async function loadAdminData(){
   if(icTg){ icTg.checked = !!(cfgSnap.exists() && cfgSnap.data().introClosed === true); setIntroClosedLabel(); }
 
   const snap = await getDocs(collection(db,'seminar_users'));
+  await loadToolGifts();
   const emailMap = {};
   try{ (await getDocs(collection(db,'seminar_private'))).forEach(p=>{ emailMap[p.id]=p.data().email; }); }catch(e){}
   // まとめて配布リスト更新
@@ -1249,6 +1252,7 @@ async function loadAdminData(){
           <input type="number" class="grant-input" value="100" min="1" data-uid="${d.id}">
           <button class="btn-grant" data-name="${escHtml(u.bandName||(emailMap[d.id]||'')||'名前なし')}" onclick="grantCoin('${d.id}',this.closest('.user-row'),1)">＋配布</button>
           <button class="btn-reduce" data-name="${escHtml(u.bandName||(emailMap[d.id]||'')||'名前なし')}" onclick="grantCoin('${d.id}',this.closest('.user-row'),-1)">ー減算</button>
+          ${toolGiftBtn(d.id, u.bandName||(emailMap[d.id]||'')||'名前なし')}
           <button class="btn-ban" onclick="toggleBan('${d.id}',${u.banned?'true':'false'})">${u.banned?'退出解除':'退出させる'}</button>
           <button class="btn-ban" style="background:rgba(180,0,0,.12);border-color:rgba(180,0,0,.3);" onclick="deleteUser('${d.id}','${escHtml(u.bandName||(emailMap[d.id]||'')||'名前なし')}')">🗑️ 削除</button>
         </div>
@@ -1611,6 +1615,70 @@ window.grantAllCoins = async function(){
 };
 
 // ── 個別コイン配布・減算 ─────────────────────────
+// ── 営業ツール（不動産業者向け）の特典 ─────────────────
+// 渡した記録は、営業ツールのサーバー（gensen.php）にだけ置く
+const TOOL_API = 'https://zerocostrecyclers.com/annai/gensen.php';
+async function toolApi(body){
+  const idToken = await currentUser.getIdToken(true);
+  const r = await fetch(TOOL_API, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(Object.assign({ id_token:idToken }, body)) });
+  const j = await r.json().catch(()=>null);
+  if(!j) throw new Error('営業ツールのサーバーにつながりませんでした（' + r.status + '）');
+  return j;
+}
+// 参加者：受け取っていれば「営業ツールを開く」カードを出す
+async function loadToolCard(){
+  const el = document.getElementById('tool-card'); if(!el) return;
+  el.innerHTML = '';
+  try{
+    const j = await toolApi({ act:'status' });
+    if(!j.ok || (!j.gift && !j.moved)) return;
+    el.innerHTML = j.moved
+      ? `<div class="card"><div class="section-title">🏢 営業ツール（不動産業者向け）</div>
+          <div style="font-size:13px;color:var(--dim);line-height:1.7;">KUNIO-COINに引き継ぎました。これからは、KUNIO-COINのトップにある「営業ページ作成」から開いてください。</div></div>`
+      : `<div class="card" style="border-color:#c9a23f;">
+          <div class="section-title">🎁 セミナー特典：営業ツール（不動産業者向け）</div>
+          <div style="font-size:13px;color:var(--dim);line-height:1.7;margin-bottom:12px;">不動産屋さんに配るチラシと営業ページを作れます。<br>※ページを作るには、古物商許可番号が必要です。</div>
+          <button class="btn-primary" onclick="openToolFromGensen(this)" style="margin-bottom:0;">🏢 営業ツールを開く</button></div>`;
+  }catch(e){ console.error(e); }
+}
+window.openToolFromGensen = async function(btn){
+  if(btn){ btn.disabled = true; }
+  showToast('⏳ 営業ツールを開いています...');
+  try{
+    const j = await toolApi({ act:'open' });
+    if(j.ok && j.url){ location.href = j.url; return; }
+    showToast('⚠️ ' + (j.msg || '営業ツールを開けませんでした'));
+  }catch(e){ showToast('⚠️ ' + e.message); }
+  if(btn){ btn.disabled = false; }
+};
+// 管理者：渡した人の一覧（読めないときは null。ボタンは「確認できません」になる）
+window._toolGifts = null;
+async function loadToolGifts(){
+  try{ const j = await toolApi({ act:'list' }); window._toolGifts = j.ok ? (j.gifts || {}) : null; }
+  catch(e){ window._toolGifts = null; console.error(e); }
+}
+function toolGiftBtn(uid, name){
+  const g = window._toolGifts;
+  const st = 'margin-left:auto;font-size:11px;padding:6px 10px;border-radius:8px;cursor:pointer;font-weight:700;';
+  if(g === null) return `<span style="font-size:11px;color:var(--dim);">営業ツール：確認できません</span>`;
+  const x = g[uid];
+  if(x && x.moved) return `<span style="font-size:11px;color:var(--dim);">🏢 KUNIO-COINへ引き継ぎ済み</span>`;
+  if(x) return `<button style="${st}background:rgba(255,213,79,.15);border:1px solid rgba(255,213,79,.5);color:var(--gold);" data-name="${escHtml(name)}" onclick="toggleToolGift('${uid}',this.dataset.name,false)">🏢 渡し済み（取り消す）</button>`;
+  return `<button style="${st}background:rgba(105,240,174,.12);border:1px solid rgba(105,240,174,.35);color:var(--gb);" data-name="${escHtml(name)}" onclick="toggleToolGift('${uid}',this.dataset.name,true)">🏢 営業ツールを渡す</button>`;
+}
+window.toggleToolGift = async function(uid, name, give){
+  const q = give
+    ? `${name} さんに、営業ツール（不動産業者向け）を渡しますか？\n\n自己紹介と課題2回にOKを出したか、確かめてから押してください。`
+    : `${name} さんの営業ツールを取り消しますか？\n\n取り消すと、営業ツールを開けなくなります（作ったページはそのまま見られます）。`;
+  if(!confirm(q)) return;
+  try{
+    const j = await toolApi({ act: give ? 'gift' : 'ungift', to: uid, name });
+    if(!j.ok){ showToast('⚠️ ' + (j.msg || 'できませんでした')); return; }
+    showToast(give ? `🏢 ${name} さんに営業ツールを渡しました` : `${name} さんの営業ツールを取り消しました`);
+    await loadAdminData();
+  }catch(e){ showToast('⚠️ ' + e.message); }
+};
+
 window.grantCoin = async function(uid, container, sign){
   const input   = container.querySelector('input.grant-input');
   const comment = container.querySelector('input.grant-comment')?.value.trim() || '';

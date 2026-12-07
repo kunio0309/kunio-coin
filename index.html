@@ -2135,8 +2135,17 @@ async function checkLpRightsOnLoad(uid) {
 // ツールを開ける人：1つでも買った人と、管理者（ツール側でも管理者は全部の業種を使える）
 function lpCanOpen() { return !!(window._lpOwned || (window._userData && window._userData.isAdmin)); }
 // トップのボタン：開ける人はツールへ。持っていない人は「コインを使う」で営業ツールを選んだ状態にする
-window.tapLpBanner = function() {
+window.tapLpBanner = async function() {
   if (lpCanOpen()) { openLpTool(); return; }
+  // 源泉コイン（セミナー特典）から引き継いだ人は、コインの記録が無くてもツールを使える。先にツール側に聞く
+  try {
+    if (auth.currentUser) {
+      const idToken = await auth.currentUser.getIdToken(true);
+      const r = await fetch('https://zerocostrecyclers.com/annai/auth.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id_token: idToken }) });
+      const j = await r.json().catch(() => null);
+      if (j && j.ok && j.url) { location.href = j.url; return; }
+    }
+  } catch(e) {}
   const rankKey = getMyRank();
   const idx = USE_ITEMS.findIndex(i => i.type === 'lp-tool' && (!i.rankOnly || i.rankOnly === rankKey) && !_disabledServices.has(i.id) && document.getElementById('use-select-' + USE_ITEMS.indexOf(i)));
   openModal('modal-use');
