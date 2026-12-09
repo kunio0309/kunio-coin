@@ -3137,6 +3137,8 @@ function renderBoard(){
       mySub.innerHTML = '';
       card.style.display = '';
       document.getElementById('post-card-title').textContent = '✍️ ' + cur.title + 'を提出する';
+      { const d = draftLoad('post_' + cur.id), pt = document.getElementById('post-text'), pl = document.getElementById('post-link');
+        if(d && (d.text || d.link)){ if(!pt.value) pt.value = d.text || ''; if(!pl.value) pl.value = d.link || ''; } }
     }
   } else { wrap.style.display = 'none'; card.style.display = 'none'; sel.innerHTML = ''; mySub.innerHTML = ''; }
   document.getElementById('feed-title-main').textContent = isIntro ? '👀 みんなの自己紹介を読んでみよう！' : ('👀 みんなの' + (cur ? '「' + cur.title + '」' : '課題') + 'を読んでみよう！');
@@ -3265,7 +3267,47 @@ function renderIntroCard(){
     ${_introEditing?'<button class="btn-secondary" onclick="cancelIntroEdit()" style="margin-bottom:0;">キャンセル</button>':''}
   </div>`;
   toggleIntroExp();
+  // 書きかけがあれば戻す
+  const dr = draftLoad(introDraftKind());
+  if(hasIntroText(dr)){
+    applyIntroDraft(dr); toggleIntroExp();
+    const note = document.createElement('div');
+    note.style.cssText = 'font-size:12px;color:var(--gold);font-weight:700;margin:4px 0 8px;line-height:1.6;';
+    note.textContent = '📝 前回の書きかけを戻しました。続きから書けます。';
+    const t = el.querySelector('.section-title'); if(t) t.after(note);
+  }
+  const card = el.querySelector('.card');
+  if(card){ const save = () => draftSave(introDraftKind(), collectIntroForm()); card.addEventListener('input', save); card.addEventListener('change', save); }
 }
+
+// ── 書きかけを、その人のブラウザに取っておく（データベースには保存しない） ──
+// 読み込み直しても・閉じても、書きかけが戻る。投稿できたら消す
+function draftKey(kind){ return (currentUser && kind) ? 'gensen_draft_' + currentUser.uid + '_' + kind : ''; }
+function draftSave(kind, data){ try{ const k = draftKey(kind); if(k) localStorage.setItem(k, JSON.stringify(Object.assign({ at: Date.now() }, data))); }catch(e){} }
+function draftLoad(kind){ try{ const k = draftKey(kind); return k ? JSON.parse(localStorage.getItem(k) || 'null') : null; }catch(e){ return null; } }
+function draftClear(kind){ try{ const k = draftKey(kind); if(k) localStorage.removeItem(k); }catch(e){} }
+function introDraftKind(){ return _introEditing ? 'intro_edit' : 'intro'; }
+function collectIntroForm(){
+  const val = id => (document.getElementById(id)||{}).value || '';
+  const radioVal = n => { const r = document.querySelector(`input[name="${n}"]:checked`); return r ? r.value : ''; };
+  return { pref:val('intro-pref'), age:val('intro-age'), goal:val('intro-goal'), kobutsu:radioVal('intro-kobutsu'), exp:radioVal('intro-exp'),
+    past:radioVal('intro-past'), platforms:[...document.querySelectorAll('.intro-platform:checked')].map(c=>c.value),
+    expNote:val('intro-exp-note'), reason:val('intro-reason'), comment:val('intro-comment') };
+}
+function applyIntroDraft(d){
+  const setV = (id, v) => { const e = document.getElementById(id); if(e && v) e.value = v; };
+  const setR = (n, v) => { if(!v) return; const r = document.querySelector(`input[name="${n}"][value="${v}"]`); if(r) r.checked = true; };
+  setV('intro-pref', d.pref); setV('intro-age', d.age); setV('intro-goal', d.goal);
+  setR('intro-kobutsu', d.kobutsu); setR('intro-exp', d.exp); setR('intro-past', d.past);
+  document.querySelectorAll('.intro-platform').forEach(c => { c.checked = (d.platforms||[]).includes(c.value); });
+  setV('intro-exp-note', d.expNote); setV('intro-reason', d.reason); setV('intro-comment', d.comment);
+}
+function hasIntroText(d){ return !!(d && (d.pref || d.age || d.goal || d.kobutsu || d.exp || d.past || d.reason || d.comment)); }
+function postDraftKind(){ const s = document.getElementById('post-assign'); return (s && s.value) ? 'post_' + s.value : ''; }
+['post-text','post-link'].forEach(id => {
+  const e = document.getElementById(id);
+  if(e) e.addEventListener('input', () => draftSave(postDraftKind(), { text: document.getElementById('post-text').value, link: document.getElementById('post-link').value }));
+});
 
 window.toggleIntroExp = function(){
   const sel = document.querySelector('input[name="intro-exp"]:checked');
@@ -3284,7 +3326,7 @@ window.editIntro = function(){
   renderIntroCard();
   const el = document.getElementById('intro-card'); if(el) el.scrollIntoView({behavior:'smooth', block:'start'});
 };
-window.cancelIntroEdit = function(){ _introEditing = false; renderIntroCard(); };
+window.cancelIntroEdit = function(){ draftClear('intro_edit'); _introEditing = false; renderIntroCard(); };
 
 window.submitIntro = async function(){
   if(!currentUser || !_me){ showToast('名前を登録してください'); return; }
@@ -3332,6 +3374,7 @@ window.submitIntro = async function(){
       }
       await batch.commit();
     }
+    draftClear(introDraftKind());
     showToast(_introEditing ? '✅ 自己紹介を更新しました'
       : '✅ 自己紹介を投稿しました');
     if(gotBonus>0){ await refreshMyCoins(); }
@@ -3513,6 +3556,7 @@ window.submitPost = async function(){
       showToast(chosen.approval ? '✅ 提出しました。KUNIOが確認したあと、みんなに表示されます' : '✅ 投稿しました');
     }
     window._showNewPost = false;
+    draftClear(postDraftKind());
     document.getElementById('post-text').value = '';
     document.getElementById('post-link').value = '';
     await loadBoard();
