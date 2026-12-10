@@ -3746,7 +3746,9 @@ async function loadCodeBox(){
 // 管理者：ONの合言葉の名前だけを、参加者が読める場所に写す（合言葉そのものは写さない）
 async function syncCodeBox(docs){
   try{
-    const items = docs.map(d=>d.data()).filter(c=>c.active===true)
+    // TikTok・自己紹介クイズ用の合言葉は、専用のカードで渡すので、お知らせには出さない
+    const HIDE = ['tiktok-kunio0309','jikoshokai-tanpen','jikoshokai-chohen'];
+    const items = docs.filter(d=>!HIDE.includes(d.id)).map(d=>d.data()).filter(c=>c.active===true)
       .map(c=>({ label:(c.label||''), assignmentId:(c.assignmentId||''), expiresAt:c.expiresAt||null })).slice(0,8);
     await setDoc(doc(db,'seminar_config','codes'),{ open:items.length>0, items, updatedAt:serverTimestamp() });
   }catch(e){}
