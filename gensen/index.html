@@ -54,6 +54,15 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
 
 /* コンテンツ */
 .content{padding:20px;max-width:600px;margin:0 auto;padding-bottom:40px;}
+.vq-video{position:relative;width:100%;padding-top:56.25%;border-radius:12px;overflow:hidden;background:#000;margin:4px 0 14px;}
+.vq-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0;}
+.vq-q{margin:14px 0;}
+.vq-q p{font-size:14px;font-weight:700;margin-bottom:8px;line-height:1.6;}
+.vq-q label{display:block;background:var(--d2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:6px;font-size:14px;cursor:pointer;}
+.vq-q input{margin-right:8px;accent-color:var(--gl);}
+.vq-q label:has(input:checked){border-color:var(--gb);background:var(--d4);}
+.vq-reward{display:inline-block;background:rgba(255,213,79,.15);color:var(--gold);font-size:12px;font-weight:700;border-radius:20px;padding:3px 10px;margin-bottom:8px;}
+.vq-msg{margin-top:10px;font-size:14px;font-weight:700;text-align:center;line-height:1.6;min-height:1.4em;}
 .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:16px;}
 .section-title{font-size:11px;letter-spacing:3px;color:var(--dim);margin:20px 0 10px;font-family:'Bebas Neue',sans-serif;}
 
@@ -498,6 +507,8 @@ details#perk-admin[open]>summary::after{content:"閉じる ▾";}
       <div class="expiry-label">有効期限</div>
       <div class="expiry-value" id="expiry-display">未設定</div>
     </div>
+
+    <div id="vq-card"></div>
 
     <!-- 合言葉（KUNIOさんがONにしている間だけ表示） -->
     <div class="card" id="redeem-card" style="display:none;">
@@ -1016,7 +1027,7 @@ window.doSignOut = async function(){ await signOut(auth); showScreen('screen-log
 
 onAuthStateChanged(auth, async(user)=>{
   try{ _me = null; _myIntro = null; _boardFilter = null; _adminFilter = null; }catch(e){}
-  ['tool-card','perk-card','event-card','offer-card','join-card','intro-nudge','board-redeem','my-sub','board-feed','profile-body'].forEach(id=>{ const e=document.getElementById(id); if(e) e.innerHTML=''; });
+  ['vq-card','tool-card','perk-card','event-card','offer-card','join-card','intro-nudge','board-redeem','my-sub','board-feed','profile-body'].forEach(id=>{ const e=document.getElementById(id); if(e) e.innerHTML=''; });
   try{ window._codeItems = []; window._gotLabels = new Set(); window._claimedAssign = new Set(); window._myPostsAll = []; }catch(e){}
   if(!user){ currentUser = null; showScreen('screen-login'); return; }
   currentUser = user;
@@ -1049,6 +1060,7 @@ onAuthStateChanged(auth, async(user)=>{
     document.getElementById('user-name-badge').textContent = ud.bandName.substring(0,8);
     document.getElementById('display-band-name').textContent = ud.bandName;
     document.getElementById('band-name-edit').value = ud.bandName;
+    try{ loadVideoQuiz(); }catch(e){}
 
     const cfgSnap = await getDoc(doc(db,'seminar_config','main'));
     if(cfgSnap.exists() && cfgSnap.data().expiryDate){
@@ -2028,6 +2040,208 @@ window.redeemCode = async function(where){
     else showToast('エラーが発生しました。もう一度お試しください');
   }finally{
     btn.disabled = false; btn.textContent = '受け取る';
+  }
+};
+
+// ── TikTokボタン・自己紹介動画クイズ（参加者） ──────────
+// コインは「合言葉」の仕組みで渡す（1人1回・管理画面の合言葉のON/OFFで表示も決まる）
+const VQ_TIKTOK = { code:'tiktok-kunio0309', url:'https://www.tiktok.com/@kunio0309?lang=ja-JP' };
+const VQ_WAIT_MIN = 10;   // 間違えたら、次の挑戦まで10分
+const VQ_QUIZZES = [
+  { code:'jikoshokai-tanpen', title:'📺 自己紹介クイズ（短い版・約5分）', video:'wQKUbVcMsDI',
+    qs:[
+      { q:'KUNIOさんが親の工場で毎日やっていた仕事は？', a:['機械の修理','小さな部品にのりを塗る','品物を運ぶ'], c:1 },
+      { q:'奥さんと出会った場所は？', a:['居酒屋','コンビニ','学校'], c:1 },
+      { q:'工場が廃業すると聞いた時、最初どう思った？', a:['めちゃくちゃうれしかった','悲しかった','怒った'], c:0 },
+    ]},
+  { code:'jikoshokai-chohen', title:'🎬 自己紹介クイズ（長い版・約37分）', video:'ipY12jj0TLk',
+    qs:[
+      { q:'高校を出たあと、ワーキングホリデーで行った国は？', a:['アメリカ','オーストラリア','カナダ'], c:1 },
+      { q:'現地の空港に着いて、最初にしたことは？', a:['ホストファミリーに電話した','トイレで2時間泣いた','観光した'], c:1 },
+      { q:'親が100万円以上払ってくれた予備校に、行ったのは何回？', a:['1回だけ','半年間','1年間'], c:0 },
+      { q:'工場がなくなると決まったあと、受けた面接は何回？', a:['1回も受けていない','3回','10回'], c:0 },
+    ]},
+];
+let _vq = { codes:{}, got:{} };   // codes: 合言葉ID → {pts}（ONのものだけ） / got: 受け取り済み
+
+function vqLockKey(code){ return 'gensen_vq_lock_' + (currentUser ? currentUser.uid : '') + '_' + code; }
+const _vqLocks = {};   // ブラウザに記録できないときの控え
+function vqLockLeft(code){
+  let t = _vqLocks[code] || 0;
+  try{ t = Math.max(t, Number(localStorage.getItem(vqLockKey(code)))||0); }catch(e){}
+  return Math.max(0, Math.ceil((t - Date.now())/1000));
+}
+function vqSetLock(code){
+  const t = Date.now() + VQ_WAIT_MIN*60*1000;
+  _vqLocks[code] = t;
+  try{ localStorage.setItem(vqLockKey(code), String(t)); }catch(e){}
+}
+
+async function loadVideoQuiz(){
+  const el = document.getElementById('vq-card'); if(!el || !currentUser) return;
+  const uid = currentUser.uid;
+  const ids = [VQ_TIKTOK.code, ...VQ_QUIZZES.map(z=>z.code)];
+  _vq = { codes:{}, got:{} };
+  await Promise.all(ids.map(async id=>{
+    try{
+      const [c, cl] = await Promise.all([getDoc(doc(db,'seminar_codes',id)), getDoc(doc(db,'seminar_codes',id,'claims',uid))]);
+      if(cl.exists()) _vq.got[id] = true;
+      if(c.exists()){
+        const d = c.data();
+        const off = d.active!==true || (d.expiresAt && d.expiresAt.toDate() <= new Date());
+        if(!off && codeEffPoints(d)>0) _vq.codes[id] = { pts:codeEffPoints(d) };
+      }
+    }catch(e){}
+  }));
+  if(!currentUser || currentUser.uid!==uid) return;
+  renderVideoQuiz();
+}
+
+function renderVideoQuiz(){
+  const el = document.getElementById('vq-card'); if(!el) return;
+  let h = '';
+  const t = _vq.codes[VQ_TIKTOK.code];
+  if(t){
+    const got = _vq.got[VQ_TIKTOK.code];
+    h += `<div class="card">
+      <div style="font-size:16px;font-weight:800;margin-bottom:4px;">🎵 KUNIOのTikTokを見てみる</div>
+      <div style="font-size:14px;font-weight:700;margin-bottom:4px;">KUNIOがどんな風に物を集めたりしているのか、見てみよう！</div>
+      <div style="font-size:12px;color:var(--dim);margin-bottom:10px;">ボタンを押すだけでコインがもらえます（1人1回）</div>
+      <div class="vq-reward">+${t.pts.toLocaleString()}枚</div>
+      <button class="btn-primary" style="margin-bottom:0;background:#111;color:#fff;border:1px solid #444;" onclick="vqTikTok()">▶ TikTokを開く</button>
+      <div class="vq-msg" style="color:var(--gb);">${got?`✅ ${t.pts.toLocaleString()}枚 受け取りました（何度でも開けます）`:''}</div>
+    </div>`;
+  }
+  VQ_QUIZZES.forEach(z=>{
+    const c = _vq.codes[z.code]; if(!c) return;
+    const got = _vq.got[z.code];
+    h += `<div class="card" id="vq-${z.code}">
+      <div style="font-size:16px;font-weight:800;margin-bottom:4px;">${z.title}</div>
+      <div style="font-size:12px;color:var(--dim);margin-bottom:10px;">動画を見て、全問正解するとコインがもらえます（1人1回）</div>
+      <div class="vq-reward">全問正解で +${c.pts.toLocaleString()}枚</div>
+      <div class="vq-video"><iframe src="https://www.youtube.com/embed/${z.video}" title="${escHtml(z.title)}" allowfullscreen loading="lazy"></iframe></div>
+      ${got ? '' : z.qs.map((q,i)=>`<div class="vq-q"><p>Q${i+1}. ${escHtml(q.q)}</p>${q.a.map((a,j)=>`<label><input type="radio" name="vq-${z.code}-${i}" value="${j}">${escHtml(a)}</label>`).join('')}</div>`).join('')}
+      ${got ? '' : `<button class="btn-primary" style="margin-bottom:0;" id="vqb-${z.code}" onclick="vqAnswer('${z.code}')">答え合わせ</button>`}
+      <div class="vq-msg" id="vqm-${z.code}" style="color:var(--gb);">${got?`🎉 全問正解！ ${c.pts.toLocaleString()}枚 受け取りました`:''}</div>
+    </div>`;
+  });
+  el.innerHTML = h;
+  vqTick();
+}
+
+// 待ち時間の表示（1秒ごと）
+let _vqTimer = null;
+function vqTick(){
+  clearInterval(_vqTimer);
+  const upd = ()=>{
+    let waiting = false;
+    VQ_QUIZZES.forEach(z=>{
+      const b = document.getElementById('vqb-'+z.code), m = document.getElementById('vqm-'+z.code);
+      if(!b || !m || _vq.got[z.code]) return;
+      const left = vqLockLeft(z.code);
+      if(left>0){
+        waiting = true;
+        b.disabled = true; b.textContent = 'もう一度動画を見てね';
+        m.style.color = 'var(--gold)';
+        m.innerHTML = `${escHtml(m.dataset.last||'おしい！')}<br>次の挑戦まで あと ${Math.floor(left/60)}分${String(left%60).padStart(2,'0')}秒`;
+      } else if(b.disabled && b.textContent!=='確認中...'){
+        b.disabled = false; b.textContent = '答え合わせ'; m.textContent = ''; m.dataset.last = '';
+      }
+    });
+    if(!waiting) clearInterval(_vqTimer);
+  };
+  upd(); _vqTimer = setInterval(upd, 1000);
+}
+
+// 合言葉の仕組みでコインを受け取る（redeemCode と同じ書き方）
+async function vqClaim(id){
+  const codeRef  = doc(db,'seminar_codes',id);
+  const claimRef = doc(db,'seminar_codes',id,'claims',currentUser.uid);
+  const userRef  = doc(db,'seminar_users',currentUser.uid);
+  const histRef  = doc(collection(db,'seminar_coin_history'));
+  return await runTransaction(db, async(tx)=>{
+    const codeSnap = await tx.get(codeRef);
+    if(!codeSnap.exists()) throw new Error('NOT_FOUND');
+    const c = codeSnap.data();
+    if(c.active !== true) throw new Error('INACTIVE');
+    if(c.expiresAt && c.expiresAt.toDate() <= new Date()) throw new Error('EXPIRED');
+    const claimSnap = await tx.get(claimRef);
+    if(claimSnap.exists()) throw new Error('ALREADY');
+    const userSnap = await tx.get(userRef);
+    if(!userSnap.exists()) throw new Error('NOUSER');
+    if(userSnap.data().banned) throw new Error('BANNED');
+    const pts = codeEffPoints(c);
+    if(pts<=0) throw new Error('NOT_FOUND');
+    tx.set(claimRef,{ uid:currentUser.uid, name:_me.bandName, points:pts, claimedAt:serverTimestamp() });
+    tx.update(userRef,{ coins:increment(pts), lastClaim:id });
+    tx.set(histRef,{ type:'code', uid:currentUser.uid, name:_me.bandName, amount:pts,
+                     comment:(c.label||c.code||id), codeId:id, grantedAt:serverTimestamp() });
+    return pts;
+  });
+}
+// 正解の音（ピンポーン）
+function vqCorrectSound(){
+  try{
+    const ctx=new(window.AudioContext||window.webkitAudioContext)();
+    [[880,0],[1175,0.18]].forEach(([freq,dt])=>{
+      const osc=ctx.createOscillator(), gain=ctx.createGain();
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.frequency.value=freq; osc.type='triangle';
+      const t=ctx.currentTime+dt;
+      gain.gain.setValueAtTime(0,t);
+      gain.gain.linearRampToValueAtTime(0.35,t+0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001,t+0.6);
+      osc.start(t); osc.stop(t+0.6);
+    });
+  }catch(e){}
+}
+function vqErr(e){
+  const m = String((e && e.message) || '');
+  if(m.includes('ALREADY')) return 'すでに受け取り済みです';
+  if(m.includes('INACTIVE') || m.includes('EXPIRED') || m.includes('NOT_FOUND')) return 'いまは受け取れません';
+  if(m.includes('BANNED')) return '現在ご利用できません';
+  return 'エラーが発生しました。もう一度お試しください';
+}
+
+window.vqTikTok = async function(){
+  window.open(VQ_TIKTOK.url, '_blank', 'noopener');   // 先に開く（あとだと止められることがある）
+  if(!currentUser || !_me || _vq.got[VQ_TIKTOK.code]) return;
+  try{
+    const pts = await vqClaim(VQ_TIKTOK.code);
+    _vq.got[VQ_TIKTOK.code] = true;
+    playCoinSound(); showToast(`🎉 ${pts.toLocaleString()}枚 もらいました！`);
+    renderVideoQuiz(); refreshMyCoins();
+  }catch(e){
+    if(String(e && e.message).includes('ALREADY')){ _vq.got[VQ_TIKTOK.code] = true; renderVideoQuiz(); }
+    else showToast(vqErr(e));
+  }
+};
+
+window.vqAnswer = async function(code){
+  const z = VQ_QUIZZES.find(x=>x.code===code);
+  const b = document.getElementById('vqb-'+code), m = document.getElementById('vqm-'+code);
+  if(!z || !b || !currentUser || !_me) return;
+  if(_vq.got[code] || vqLockLeft(code)>0){ vqTick(); return; }
+  const picks = z.qs.map((q,i)=>document.querySelector(`input[name="vq-${code}-${i}"]:checked`));
+  if(picks.some(p=>!p)){ m.style.color='var(--red)'; m.textContent='まだ答えていない問題があります'; return; }
+  const right = z.qs.filter((q,i)=>Number(picks[i].value)===q.c).length;
+  if(right !== z.qs.length){
+    // どの問題が違ったかは教えない
+    m.dataset.last = `${z.qs.length}問中 ${right}問 正解。おしい！`;
+    vqSetLock(code);
+    vqTick(); return;
+  }
+  vqCorrectSound();   // 押してすぐ鳴らす（スマホで音が止められないように）
+  b.disabled = true; b.textContent = '確認中...';
+  try{
+    const pts = await vqClaim(code);
+    _vq.got[code] = true;
+    playCoinSound(); showToast(`🎉 全問正解！ ${pts.toLocaleString()}枚 もらいました！`);
+    renderVideoQuiz(); refreshMyCoins();
+  }catch(e){
+    if(String(e && e.message).includes('ALREADY')){ _vq.got[code] = true; renderVideoQuiz(); return; }
+    b.disabled = false; b.textContent = '答え合わせ';
+    m.style.color='var(--red)'; m.textContent = vqErr(e);
   }
 };
 
@@ -3059,7 +3273,7 @@ async function loadCodeItems(){
       getDoc(doc(db,'seminar_config','codes')),
       getDocs(query(collection(db,'seminar_coin_history'), where('uid','==',currentUser.uid), limit(200)))
     ]);
-    window._codeItems = cs.exists() && Array.isArray(cs.data().items) ? cs.data().items : [];
+    window._codeItems = vqHideItems(cs.exists() && Array.isArray(cs.data().items) ? cs.data().items : []);
     window._gotLabels = new Set(hs.docs.map(d=>d.data()).filter(h=>h.type==='code').map(h=>h.comment));
   }catch(e){ window._codeItems = window._codeItems || []; }
   await loadClaimedAssign();
@@ -3463,7 +3677,7 @@ async function _refreshIntroNudge(){
       getDoc(doc(db,'seminar_config','codes')),
       getDocs(query(collection(db,'seminar_coin_history'), where('uid','==',uid), limit(200)))
     ]);
-    const items = cs.exists() && Array.isArray(cs.data().items) ? cs.data().items : [];
+    const items = vqHideItems(cs.exists() && Array.isArray(cs.data().items) ? cs.data().items : []);
     const got = new Set(hs.docs.map(d=>d.data()).filter(h=>h.type==='code').map(h=>h.comment));
     window._gotLabels = got; window._codeItems = items;
     const liveCodes = items.filter(x=> x.label && !got.has(x.label) && !(x.expiresAt && x.expiresAt.toDate && x.expiresAt.toDate() <= new Date()));
@@ -3734,7 +3948,7 @@ async function loadCodeBox(){
   let show = false, names = [];
   try{
     const s = await getDoc(doc(db,'seminar_config','codes'));
-    const items = s.exists() && Array.isArray(s.data().items) ? s.data().items : [];
+    const items = vqHideItems(s.exists() && Array.isArray(s.data().items) ? s.data().items : []);
     const live = items.filter(x=> !(x.expiresAt && x.expiresAt.toDate && x.expiresAt.toDate() <= new Date()));
     show = live.length>0;
     names = live.map(x=>x.label).filter(Boolean);
@@ -3742,6 +3956,11 @@ async function loadCodeBox(){
   card.style.display = show ? '' : 'none';
   const now = document.getElementById('redeem-now');
   if(now) now.textContent = names.length ? ('いま受付中：' + names.join('・')) : '';
+}
+// TikTok・自己紹介クイズ用の合言葉は、専用のカードで渡すので「合言葉を入力する」お知らせには出さない（生徒側の止め）
+function vqHideItems(items){
+  const HIDE = ['tiktok','自己紹介クイズ（短い版）','自己紹介クイズ（長い版）'];
+  return items.filter(x=>!HIDE.includes(String(x && x.label || '').trim().toLowerCase()));
 }
 // 管理者：ONの合言葉の名前だけを、参加者が読める場所に写す（合言葉そのものは写さない）
 async function syncCodeBox(docs){

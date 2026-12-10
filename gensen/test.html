@@ -3273,7 +3273,7 @@ async function loadCodeItems(){
       getDoc(doc(db,'seminar_config','codes')),
       getDocs(query(collection(db,'seminar_coin_history'), where('uid','==',currentUser.uid), limit(200)))
     ]);
-    window._codeItems = cs.exists() && Array.isArray(cs.data().items) ? cs.data().items : [];
+    window._codeItems = vqHideItems(cs.exists() && Array.isArray(cs.data().items) ? cs.data().items : []);
     window._gotLabels = new Set(hs.docs.map(d=>d.data()).filter(h=>h.type==='code').map(h=>h.comment));
   }catch(e){ window._codeItems = window._codeItems || []; }
   await loadClaimedAssign();
@@ -3677,7 +3677,7 @@ async function _refreshIntroNudge(){
       getDoc(doc(db,'seminar_config','codes')),
       getDocs(query(collection(db,'seminar_coin_history'), where('uid','==',uid), limit(200)))
     ]);
-    const items = cs.exists() && Array.isArray(cs.data().items) ? cs.data().items : [];
+    const items = vqHideItems(cs.exists() && Array.isArray(cs.data().items) ? cs.data().items : []);
     const got = new Set(hs.docs.map(d=>d.data()).filter(h=>h.type==='code').map(h=>h.comment));
     window._gotLabels = got; window._codeItems = items;
     const liveCodes = items.filter(x=> x.label && !got.has(x.label) && !(x.expiresAt && x.expiresAt.toDate && x.expiresAt.toDate() <= new Date()));
@@ -3948,7 +3948,7 @@ async function loadCodeBox(){
   let show = false, names = [];
   try{
     const s = await getDoc(doc(db,'seminar_config','codes'));
-    const items = s.exists() && Array.isArray(s.data().items) ? s.data().items : [];
+    const items = vqHideItems(s.exists() && Array.isArray(s.data().items) ? s.data().items : []);
     const live = items.filter(x=> !(x.expiresAt && x.expiresAt.toDate && x.expiresAt.toDate() <= new Date()));
     show = live.length>0;
     names = live.map(x=>x.label).filter(Boolean);
@@ -3956,6 +3956,11 @@ async function loadCodeBox(){
   card.style.display = show ? '' : 'none';
   const now = document.getElementById('redeem-now');
   if(now) now.textContent = names.length ? ('いま受付中：' + names.join('・')) : '';
+}
+// TikTok・自己紹介クイズ用の合言葉は、専用のカードで渡すので「合言葉を入力する」お知らせには出さない（生徒側の止め）
+function vqHideItems(items){
+  const HIDE = ['tiktok','自己紹介クイズ（短い版）','自己紹介クイズ（長い版）'];
+  return items.filter(x=>!HIDE.includes(String(x && x.label || '').trim().toLowerCase()));
 }
 // 管理者：ONの合言葉の名前だけを、参加者が読める場所に写す（合言葉そのものは写さない）
 async function syncCodeBox(docs){
