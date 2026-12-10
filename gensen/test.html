@@ -1510,6 +1510,8 @@ async function loadUserCoinHistory(uid, joinedAt){
       else if(h.type==='all')  { icon='🎁'; label='全員配布'; }
       else if(h.type==='checked'){ icon='🎁'; label='管理者から配布'; }
       else if(h.type==='exchange'){ icon='🎫'; label=`${Math.abs(amt).toLocaleString()}枚を値引きに申請`; }
+      else if(h.type==='code' && h.codeId==='tiktok-kunio0309'){ icon='🎵'; label='TikTokを見た'; }
+      else if(h.type==='code' && (h.codeId==='jikoshokai-tanpen' || h.codeId==='jikoshokai-chohen')){ icon='📺'; label=escHtml(h.comment||'自己紹介クイズ')+' 全問正解'; }
       else if(h.type==='code'){ icon='🔑'; label='合言葉：'+escHtml(h.comment||''); }
       else if(h.type==='post'){ icon='📝'; label = h.comment==='自己紹介' ? '自己紹介の評価' : '課題の評価：'+escHtml(h.comment||''); }
       else if(h.type==='intro_bonus'){ icon='👋'; label='自己紹介ボーナス'; }
@@ -1870,6 +1872,7 @@ async function loadHistory(){
     else if(h.type==='checked') who=`<span style="color:var(--text);font-weight:700;">${escHtml((h.names||[]).slice(0,3).join('、'))}${(h.names||[]).length>3?` 他${h.names.length-3}人`:''}</span>（${h.count}人）`;
     else if(h.type==='all') who=`<span style="color:var(--text);font-weight:700;">全員（${h.count}人）</span>`;
     else if(h.type==='join_bonus') who=`<span style="color:var(--gold);font-weight:700;">🎉 新規参加：${escHtml(h.name)}</span>`;
+    else if(h.type==='code' && ['tiktok-kunio0309','jikoshokai-tanpen','jikoshokai-chohen'].includes(h.codeId)) who=`<span style="color:var(--gb);font-weight:700;">${h.codeId==='tiktok-kunio0309'?'🎵':'📺'} ${escHtml(h.name||'')}</span>（${escHtml(h.comment||'')}）`;
     else if(h.type==='code') who=`<span style="color:var(--gb);font-weight:700;">🔑 ${escHtml(h.name||'')}</span>（合言葉：${escHtml(h.comment||'')}）`;
     else if(h.type==='post') who=`<span style="color:var(--gb);font-weight:700;">📝 ${escHtml(h.name||'')}</span>（課題：${escHtml(h.comment||'')}）`;
     else if(h.type==='assign_bonus') who=`<span style="color:var(--gb);font-weight:700;">🎁 ${escHtml(h.name||'')}</span>（課題の提出ボーナス：${escHtml(h.comment||'')}）`;
