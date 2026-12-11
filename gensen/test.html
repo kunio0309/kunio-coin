@@ -1745,7 +1745,7 @@ function pzHtml(have, state, fresh){
   let msg;
   if(state==='gift') msg = '<span class="pz-go">🎁 宝箱を開ける（営業ページ作成ツール）›</span>';
   else if(state==='moved') msg = '<div class="pz-msg">KUNIO-COINへ引き継ぎ済み。<b>KUNIO-COIN</b>のトップから開いてください。</div>';
-  else if(n>=4) msg = '<div class="pz-msg">🎉 <b>パズル完成！</b> KUNIOの確認待ちです。<br>OKが出ると、宝箱が開きます。</div>';
+  else if(n>=4) msg = window._pzClaimErr ? `<div class="pz-msg">🎉 <b>パズル完成！</b><br>${escHtml(window._pzClaimErr)}</div>` : '<div class="pz-msg">🎉 <b>パズル完成！</b> 宝箱を開けています…</div>';
   else msg = `<div class="pz-msg">4つのピースをそろえると、<b>宝箱</b>が開きます。<br>セミナーが終わるごとに、感想文を出してピースを集めよう！</div>`;
   return `<div class="pz-card${(n>=4||opened)?' done':''}" role="button" tabindex="0" onclick="tapToolBanner(this)">
     <div class="pz-head"><span class="pz-k">セミナー特典</span><span class="pz-t">宝箱のパズル</span>${opened?'':`<span class="pz-n"><b>${n}</b>/4</span>`}</div>
@@ -1842,7 +1842,22 @@ async function loadToolCard(){
   const fresh = [0,1,2,3].filter(i=> have[i] && !(prev & (1<<i)));
   try{ localStorage.setItem(key, String(mask)); }catch(e){}
   window._pzHave = have;
+  window._pzClaimErr = '';
   pzRender(el, have, window._toolState, fresh, uid);
+  // 4つそろった → その場で宝箱を開ける（サーバーが、本人の記録を読んで確かめる）
+  if(window._toolState==='none' && have.every(Boolean)){
+    const wait = fresh.length ? (2600 + 350*fresh.length) : 0;
+    let j = null;
+    try{ j = await toolApi({ act:'claim', name:(_me && _me.bandName) || '' }); }catch(e){ console.error(e); }
+    if(!currentUser || currentUser.uid !== uid) return;
+    if(j && j.ok && j.gift){
+      window._toolState = 'gift';
+      setTimeout(()=>{ if(currentUser && currentUser.uid===uid) pzRender(el, have, 'gift', [], uid); }, wait);
+    }else{
+      window._pzClaimErr = (j && j.msg && j.msg!=='unknown') ? j.msg : 'もう少しで宝箱が開きます。少し時間をおいて、ページを開き直してください。';
+      setTimeout(()=>{ const m = el.querySelector('.pz-msg'); if(m) m.innerHTML = '🎉 <b>パズル完成！</b><br>' + escHtml(window._pzClaimErr); }, wait);
+    }
+  }
   if(/test\.html$/.test(location.pathname) && /pzdemo/.test(location.search)) pzDemoBar(el, uid);
 }
 function pzRender(el, have, state, fresh, uid){
@@ -1863,12 +1878,12 @@ function pzRender(el, have, state, fresh, uid){
 // 試しのページだけ：演出を見るためのボタン（test.html?pzdemo）
 function pzDemoBar(el){
   const bar = document.createElement('div'); bar.className = 'pz-demo';
-  bar.innerHTML = '<button data-d="2">▶ 2ピース目が入る</button><button data-d="4">▶ 全部そろう</button><button data-d="open">▶ 宝箱が開く</button><button data-d="back">元に戻す</button>';
+  bar.innerHTML = '<button data-d="2">▶ 2ピース目が入る</button><button data-d="4">▶ 全部そろう</button><button data-d="back">元に戻す</button>';
   bar.addEventListener('click', e=>{
     const d = e.target && e.target.dataset && e.target.dataset.d; if(!d) return;
     const real = window._pzHave || [false,false,false,false];
     if(d==='2') pzRender(el, [true,true,false,false], 'none', [1]);
-    if(d==='4') pzRender(el, [true,true,true,true], 'none', [3]);
+    if(d==='4'){ pzRender(el, [true,true,true,true], 'none', [3]); setTimeout(()=>{ pzRender(el, [true,true,true,true], 'gift', []); pzOpenShow(); el.prepend(bar); }, 2950); }
     if(d==='open'){ pzRender(el, [true,true,true,true], 'gift', []); pzOpenShow(); }
     if(d==='back') pzRender(el, real, window._toolState, []);
     el.prepend(bar);
@@ -1889,9 +1904,9 @@ window.tapToolBanner = function(btn){
   const n = (window._pzHave||[]).filter(Boolean).length;
   toolPop('<span style="font-size:13px;color:#ffd54f;">セミナー特典</span><br>宝箱のパズル', `<p style="font-weight:400;text-align:left;">4つのピースをそろえると、<b>宝箱</b>が開きます。<br>中には、セミナー参加者だけの<b>ツール</b>が入っています。</p>
     <div style="font-size:13px;font-weight:900;color:#ffd54f;margin-bottom:2px;">いまのピース</div>
-    <p style="font-weight:400;text-align:left;"><b>${n} / 4</b> そろっています。${n>=4 ? '<br>パズル完成！ KUNIOの確認待ちです。OKが出ると、宝箱が開きます。' : '<br>自己紹介と、セミナーが終わるごとの感想文で、ピースがそろいます。'}</p>
+    <p style="font-weight:400;text-align:left;"><b>${n} / 4</b> そろっています。${n>=4 ? '<br>パズル完成！ もう少しで宝箱が開きます。' : '<br>自己紹介と、セミナーが終わるごとの感想文で、ピースがそろいます。'}</p>
     <div style="font-size:13px;font-weight:900;color:#ffd54f;margin-bottom:2px;">いつ開く？</div>
-    <p style="font-weight:400;text-align:left;">セミナーの<b>最後の方</b>で、4つそろった方の宝箱が開きます。<br>使い方や、<b>なぜこれを使うのか</b>をセミナーで学んだうえで、ぜひ最大限に活用してください。</p>
+    <p style="font-weight:400;text-align:left;"><b>4つそろった瞬間</b>に、宝箱が開きます。<br>使い方や、<b>なぜこれを使うのか</b>をセミナーで学んだうえで、ぜひ最大限に活用してください。</p>
     <p style="font-size:12px;font-weight:400;opacity:.85;margin-top:-6px;">※ページを作るには、古物商許可番号が必要です。</p>`);
 };
 window.openToolFromGensen = async function(btn){
