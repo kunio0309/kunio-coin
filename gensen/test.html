@@ -535,7 +535,7 @@ details#perk-admin[open]>summary::after{content:"閉じる ▾";}
     <div id="expiry-banner"></div>
     <div class="tabbar">
       <button id="user-tabbtn-coin" class="tab-btn active" onclick="switchTab('user','coin')">💰 コイン</button>
-      <button id="user-tabbtn-board" class="tab-btn" onclick="switchTab('user','board')">📝 課題ボード</button>
+      <button id="user-tabbtn-board" class="tab-btn" onclick="switchTab('user','board')">📝 自己紹介・感想文</button>
     </div>
     <div id="user-tab-coin">
     <div id="tool-card"></div>
@@ -638,7 +638,7 @@ details#perk-admin[open]>summary::after{content:"閉じる ▾";}
       <div id="board-redeem"></div>
       <div id="my-sub"></div>
       <div class="card" id="post-card" style="display:none;">
-        <div class="section-title" id="post-card-title">✍️ 課題を提出する</div>
+        <div class="section-title" id="post-card-title">✍️ 感想文を出す</div>
         <div id="post-assign-wrap" style="display:none;margin-bottom:10px;">
           <div style="font-size:12px;color:var(--dim);margin-bottom:6px;">どの課題への提出ですか？</div>
           <select id="post-assign" class="form-input" style="margin-bottom:0;"></select>
@@ -1561,12 +1561,12 @@ async function loadUserCoinHistory(uid, joinedAt){
       else if(h.type==='code' && h.codeId==='tiktok-kunio0309'){ icon='🎵'; label='TikTokを見た'; }
       else if(h.type==='code' && (h.codeId==='jikoshokai-tanpen' || h.codeId==='jikoshokai-chohen')){ icon='📺'; label=escHtml(h.comment||'自己紹介クイズ')+' 全問正解'; }
       else if(h.type==='code'){ icon='🔑'; label='合言葉：'+escHtml(h.comment||''); }
-      else if(h.type==='post'){ icon='📝'; label = h.comment==='自己紹介' ? '自己紹介の評価' : '課題の評価：'+escHtml(h.comment||''); }
+      else if(h.type==='post'){ icon='📝'; label = h.comment==='自己紹介' ? '自己紹介の評価' : '感想文の評価：'+escHtml(h.comment||''); }
       else if(h.type==='intro_bonus'){ icon='👋'; label='自己紹介ボーナス'; }
       else if(h.type==='offer'){ icon='🎁'; label='特典で使用'; }
       else if(h.type==='event'){ icon='🎓'; label='勉強会の参加：'+escHtml(h.comment||''); }
       else if(h.type==='perk'){ icon='🎁'; label='特典を見る：'+escHtml(h.comment||''); }
-      else if(h.type==='assign_bonus'){ icon='🎁'; label='課題の提出ボーナス：'+escHtml(h.comment||''); }
+      else if(h.type==='assign_bonus'){ icon='🎁'; label='感想文の提出ボーナス：'+escHtml(h.comment||''); }
       else if(h.type==='individual' && amt>=0){ icon='🎁'; label='管理者から配布'; }
       else if(h.type==='individual' && amt<0){ icon='📉'; label='コイン調整'; }
       const color  = amt>=0 ? 'var(--gb)' : 'var(--red)';
@@ -2076,7 +2076,7 @@ async function loadHistory(){
     else if(h.type==='code' && ['tiktok-kunio0309','jikoshokai-tanpen','jikoshokai-chohen'].includes(h.codeId)) who=`<span style="color:var(--gb);font-weight:700;">${h.codeId==='tiktok-kunio0309'?'🎵':'📺'} ${escHtml(h.name||'')}</span>（${escHtml(h.comment||'')}）`;
     else if(h.type==='code') who=`<span style="color:var(--gb);font-weight:700;">🔑 ${escHtml(h.name||'')}</span>（合言葉：${escHtml(h.comment||'')}）`;
     else if(h.type==='post') who=`<span style="color:var(--gb);font-weight:700;">📝 ${escHtml(h.name||'')}</span>（課題：${escHtml(h.comment||'')}）`;
-    else if(h.type==='assign_bonus') who=`<span style="color:var(--gb);font-weight:700;">🎁 ${escHtml(h.name||'')}</span>（課題の提出ボーナス：${escHtml(h.comment||'')}）`;
+    else if(h.type==='assign_bonus') who=`<span style="color:var(--gb);font-weight:700;">🎁 ${escHtml(h.name||'')}</span>（感想文の提出ボーナス：${escHtml(h.comment||'')}）`;
     else if(h.type==='perk') who=`<span style="color:var(--gb);font-weight:700;">🎁 ${escHtml(h.name||'')}</span>（特典：${escHtml(h.comment||'')}）`;
     else if(h.type==='event') who=`<span style="color:var(--gb);font-weight:700;">🎓 ${escHtml(h.name||'')}</span>（勉強会：${escHtml(h.comment||'')}）`;
     else if(h.type==='offer') who=`<span style="color:var(--gb);font-weight:700;">🎁 ${escHtml(h.name||'')}</span>（特典：${escHtml(h.comment||'')}）`;
@@ -3133,7 +3133,7 @@ document.getElementById('screen-admin').addEventListener('click', e=>{ if(e.targ
 // ── 参加者：コインを「受け取る」演出（コインは提出・配布の時点で入っている。ここは達成感のための演出） ──
 // 提出でもらうコインの画面
 const submitPopText = (title, coins) => coins > 0
-  ? { en:'SUBMITTED', title:(title==='自己紹介' ? '自己紹介' : '課題提出') + '<br>コイン獲得！', sub:title==='自己紹介' ? '自己紹介の提出ありがとうございます！' : title }
+  ? { en:'SUBMITTED', title:(title==='自己紹介' ? '自己紹介' : '感想文の提出') + '<br>コイン獲得！', sub:title==='自己紹介' ? '自己紹介の提出ありがとうございます！' : title }
   : { en:'SUBMITTED', title:'提出済み', sub:title };
 const COIN_NEWS_SINCE = 1796515519;
 let _coinCtx = null;
@@ -3259,7 +3259,7 @@ const SPECIAL_POP = { special:true, en:'SPECIAL COIN', title:'KUNIOから<br>特
 // 取消・却下で戻ったコインは「特別コイン」にしない
 const isRefund = h => h.type==='individual' && (String(h.comment||'').endsWith('返還') || String(h.name||'').endsWith('返還'));
 function giftLabel(h){
-  if(h.type==='post') return h.comment==='自己紹介' ? '自己紹介の評価' : '課題の評価' + (h.comment ? '：'+h.comment : '');
+  if(h.type==='post') return h.comment==='自己紹介' ? '自己紹介の評価' : '感想文の評価' + (h.comment ? '：'+h.comment : '');
   if(h.type==='all') return '全員への配布';
   return 'KUNIOからの配布';
 }
@@ -3509,7 +3509,7 @@ function renderBoard(){
   document.getElementById('board-notice').innerHTML = cur
     ? `<div class="notice-box"><div class="notice-title">📌 ${escHtml(cur.title)}</div><div class="notice-body">${escHtml(cur.body||'')}</div>${rewardLine}${cur.closed ? '<div style="font-size:12px;color:#ff8a80;font-weight:700;margin-top:8px;">この課題の提出の受付は終了しました</div>' : ''}</div>` : '';
   document.getElementById('board-empty-note').innerHTML = (_boardFilter==='intro' && !_assignments.length)
-    ? '<div style="font-size:12px;color:var(--dim);margin-bottom:14px;line-height:1.7;">📌 課題は、KUNIOから案内があったら、ここに表示されます。</div>' : '';
+    ? '<div style="font-size:12px;color:var(--dim);margin-bottom:14px;line-height:1.7;">📌 感想文は、セミナーが終わるごとに、ここに表示されます。</div>' : '';
   const dayWrap = document.getElementById('day-wrap'); if(dayWrap) dayWrap.style.display = cur ? '' : 'none';
   // ボタンごとに、その中身だけを出す（自己紹介のフォームは「自己紹介」のときだけ／課題の提出欄は課題のときだけ）
   const isIntro = (_boardFilter==='intro');
@@ -3521,7 +3521,7 @@ function renderBoard(){
     const open = items.filter(x=>!got.has(x.label)), done = items.filter(x=>got.has(x.label));
     br.innerHTML = open.length
       ? `<div class="card"><div class="section-title">🔑 生放送の合言葉（わかる方だけ・未記入でもOK）</div>
-          <div style="font-size:12px;color:var(--dim);margin-bottom:12px;line-height:1.7;">生放送に参加していて、合言葉がわかる方は、ご記入ください。コインがもらえます。書かなくても、課題は提出できます。課題を提出したあとに、ここだけ入れるのもOKです。（同じ合言葉は1人1回まで）</div>
+          <div style="font-size:12px;color:var(--dim);margin-bottom:12px;line-height:1.7;">生放送に参加していて、合言葉がわかる方は、ご記入ください。コインがもらえます。書かなくても、感想文は提出できます。感想文を出したあとに、ここだけ入れるのもOKです。（同じ合言葉は1人1回まで）</div>
           <input class="form-input" type="text" id="board-redeem-input" placeholder="合言葉" autocomplete="off" autocapitalize="off" onkeydown="if(event.key==='Enter' && !event.isComposing && event.keyCode!==229)redeemCode('board')">
           <button class="btn-primary" id="board-redeem-btn" onclick="redeemCode('board')" style="margin-bottom:0;">受け取る</button></div>`
       : (done.length ? '<div style="font-size:13px;color:var(--gb);font-weight:700;margin-bottom:14px;">✅ この回の合言葉は、受け取り済みです</div>' : '');
@@ -3543,14 +3543,14 @@ function renderBoard(){
             ? '<div style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:10px;line-height:1.7;">✅ 提出できました。KUNIOが確認したあと、みんなに表示されます。それまでは、あなたにだけ見えています。</div>'
             : '<div style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:10px;line-height:1.7;">この投稿は、いま、ほかの人には表示されていません（KUNIOが確認中です）。内容に問題があれば、「✏️ 編集する」で直すか、「🗑 削除」をお願いします。</div>')
         : '';
-      mySub.innerHTML = `<div class="card done-card"><div class="done-head"><span class="done-seal"></span><div><div class="done-en">SUBMITTED</div><div class="done-title">提出済み</div><div class="done-sub">${escHtml(cur.title)}</div></div></div>
+      mySub.innerHTML = `<div class="card done-card"><div class="done-head"><span class="done-seal"></span><div><div class="done-en">SUBMITTED</div><div class="done-title" style="font-size:clamp(22px,6vw,32px);">${escHtml(cur.title)} 提出済み</div><div class="done-sub">みんなの感想文は、下で見られます</div></div></div>
         ${hiddenNote}
         <div style="font-size:12px;color:var(--dim);margin-bottom:10px;line-height:1.7;">書き足したいときは、下の「✏️ 編集する」を押して、同じ文章に追記してください。</div>
         ${renderPost(mine[0], false)}
         ${cur.closed ? '' : '<button class="btn-text" onclick="showNewPost()" style="margin-top:10px;font-size:12px;">＋別の投稿として追加する</button>'}</div>`;
     } else if(cur.closed){
       card.style.display = 'none';
-      mySub.innerHTML = '<div class="card"><div style="font-size:13px;color:var(--dim);line-height:1.8;">この課題の提出の受付は、終了しました。<br>みんなの投稿は、下で見られます。</div></div>';
+      mySub.innerHTML = '<div class="card"><div style="font-size:13px;color:var(--dim);line-height:1.8;">この感想文の受付は、終了しました。<br>みんなの投稿は、下で見られます。</div></div>';
     } else {
       mySub.innerHTML = '';
       card.style.display = '';
@@ -3633,7 +3633,7 @@ function renderIntroCard(){
   const el = document.getElementById('intro-card');
   if(!el || !_me) return;
   if(_myIntro && !_introEditing){
-    el.innerHTML = `<div class="card done-card"><div class="done-head" style="margin-bottom:0;"><span class="done-seal"></span><div style="flex:1;"><div class="done-en">SUBMITTED</div><div class="done-title">提出済み</div><div class="done-sub">自己紹介（下の「みんなの自己紹介」で見られます）</div></div>
+    el.innerHTML = `<div class="card done-card"><div class="done-head" style="margin-bottom:0;"><span class="done-seal"></span><div style="flex:1;"><div class="done-en">SUBMITTED</div><div class="done-title" style="font-size:clamp(22px,6vw,32px);">自己紹介 提出済み</div><div class="done-sub">下の「みんなの自己紹介」で見られます</div></div>
       <button class="btn-text" onclick="editIntro()">✏️ 編集</button></div></div>`;
     return;
   }
@@ -3902,7 +3902,7 @@ async function _refreshIntroNudge(){
       const rw = Number(a.reward)||0;
       const lines = [];
       if(myCodes.length) lines.push('🔑 合言葉を入力して、コインをもらおう（' + myCodes.map(x=>escHtml(x.label)).join('・') + '）');
-      if(needPost) lines.push('✍️ 課題を提出しよう' + ((rw>0 && !(window._claimedAssign||new Set()).has(a.id)) ? '（' + rw.toLocaleString() + '枚もらえます）' : ''));
+      if(needPost) lines.push('✍️ 感想文を出そう' + ((rw>0 && !(window._claimedAssign||new Set()).has(a.id)) ? '（' + rw.toLocaleString() + '枚もらえます）' : ''));
       cards.push(`<div class="intro-cta">
         <div class="big">📌 ${escHtml(a.title)}</div>
         <div class="sub">${lines.join('<br>')}</div>
@@ -3945,7 +3945,7 @@ window.submitPost = async function(){
   if(link && !safeUrl(link)){ showToast('リンクは https:// から始まる形で入力してください'); return; }
   const asel = document.getElementById('post-assign');
   const chosen = _assignments.find(a=>a.id===(asel&&asel.value));
-  if(!chosen){ showToast('提出先の課題を選んでください'); return; }
+  if(!chosen){ showToast('提出先の感想文を選んでください'); return; }
   const reward = Number(chosen.reward)||0;
   const claimed = window._claimedAssign || new Set();
   const getsBonus = reward>0 && !claimed.has(chosen.id);
