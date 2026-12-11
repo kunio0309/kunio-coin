@@ -440,7 +440,7 @@ details#perk-admin[open]>summary::after{content:"閉じる ▾";}
 .pz-art .pz-full{inset:0;width:100%;height:100%}
 .pz-lock{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.6);border:1px solid rgba(255,213,79,.5);color:#ffd54f;font-weight:900;font-size:14px;padding:6px 16px;border-radius:30px;white-space:nowrap}
 .pz-slots{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
-.pz-slot{font-size:11px;font-weight:900;text-align:center;padding:6px 2px;border-radius:10px;background:rgba(255,255,255,.07);border:1px dashed rgba(255,255,255,.3);color:rgba(255,255,255,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pz-slot{font-size:11px;font-weight:900;text-align:center;padding:6px 2px;border-radius:10px;background:rgba(255,255,255,.07);border:1px dashed rgba(255,255,255,.3);color:rgba(255,255,255,.6);line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}
 .pz-slot.on{background:linear-gradient(135deg,#ffe082,#d4a017);border:1px solid #ffe082;color:#2a1c00}
 .pz-msg{margin-top:10px;font-size:12px;font-weight:700;line-height:1.7;opacity:.92;text-align:center}
 .pz-msg b{color:#ffd54f}
@@ -1698,7 +1698,7 @@ async function toolApi(body){
 window._toolState = 'none';   // none（まだ）／gift（受け取った）／moved（KUNIO-COINへ引き継ぎ済み）
 
 const PZ_DIR = 'puzzle/';
-const PZ_LABELS = ['自己紹介','課題1','課題2','最後の感想文'];
+const PZ_LABELS = ['自己紹介','DAY1の感想文','DAY2の感想文','最後の感想文'];
 const PZ_POS = [[0,0,517,367],[449,0,900,302],[0,299,452,600],[383,233,900,600]]; // 900x600 の中の位置
 function pzPieceImg(i, isNew){
   const [x0,y0,x1,y1] = PZ_POS[i];
@@ -1717,12 +1717,12 @@ function pzHtml(have, state, fresh){
       have.map((h,i)=> h ? pzPieceImg(i, fresh.includes(i) ? (fresh.indexOf(i)+1) : 0) : '').join('') +
       (n===0 ? '<span class="pz-lock">🔒 4つのピースで宝箱が開く</span>' : '');
   }
-  const slots = PZ_LABELS.map((l,i)=> (have[i]||opened) ? `<div class="pz-slot on">🧩 ${l}</div>` : `<div class="pz-slot">🔒 ？</div>`).join('');
+  const slots = PZ_LABELS.map((l,i)=> (have[i]||opened) ? `<div class="pz-slot on">🧩<br>${l}</div>` : `<div class="pz-slot">🔒<br>${l}</div>`).join('');
   let msg;
   if(state==='gift') msg = '<span class="pz-go">🎁 宝箱を開ける（営業ページ作成ツール）›</span>';
   else if(state==='moved') msg = '<div class="pz-msg">KUNIO-COINへ引き継ぎ済み。<b>KUNIO-COIN</b>のトップから開いてください。</div>';
   else if(n>=4) msg = '<div class="pz-msg">🎉 <b>パズル完成！</b> KUNIOの確認待ちです。<br>OKが出ると、宝箱が開きます。</div>';
-  else msg = `<div class="pz-msg">4つのピースをそろえると、<b>宝箱</b>が開きます。<br>ピースのそろえ方は、セミナーの中でお伝えします。</div>`;
+  else msg = `<div class="pz-msg">4つのピースをそろえると、<b>宝箱</b>が開きます。<br>セミナーが終わるごとに、感想文を出してピースを集めよう！</div>`;
   return `<div class="pz-card${(n>=4||opened)?' done':''}" role="button" tabindex="0" onclick="tapToolBanner(this)">
     <div class="pz-head"><span class="pz-k">セミナー特典</span><span class="pz-t">宝箱のパズル</span>${opened?'':`<span class="pz-n"><b>${n}</b>/4</span>`}</div>
     <div class="pz-art">${art}</div>
@@ -1794,7 +1794,7 @@ window.tapToolBanner = function(btn){
   const n = (window._pzHave||[]).filter(Boolean).length;
   toolPop('<span style="font-size:13px;color:#ffd54f;">セミナー特典</span><br>宝箱のパズル', `<p style="font-weight:400;text-align:left;">4つのピースをそろえると、<b>宝箱</b>が開きます。<br>中には、セミナー参加者だけの<b>特別な道具</b>が入っています。</p>
     <div style="font-size:13px;font-weight:900;color:#ffd54f;margin-bottom:2px;">いまのピース</div>
-    <p style="font-weight:400;text-align:left;"><b>${n} / 4</b> そろっています。${n>=4 ? '<br>パズル完成！ KUNIOの確認待ちです。OKが出ると、宝箱が開きます。' : '<br>ピースのそろえ方は、セミナーの中でお伝えします。'}</p>
+    <p style="font-weight:400;text-align:left;"><b>${n} / 4</b> そろっています。${n>=4 ? '<br>パズル完成！ KUNIOの確認待ちです。OKが出ると、宝箱が開きます。' : '<br>自己紹介と、セミナーが終わるごとの感想文で、ピースがそろいます。'}</p>
     <div style="font-size:13px;font-weight:900;color:#ffd54f;margin-bottom:2px;">いつ開く？</div>
     <p style="font-weight:400;text-align:left;">セミナーの<b>最後の方</b>で、4つそろった方の宝箱が開きます。<br>使い方や、<b>なぜこれを使うのか</b>をセミナーで学んだうえで、ぜひ最大限に活用してください。</p>
     <p style="font-size:12px;font-weight:400;opacity:.85;margin-top:-6px;">※ページを作るには、古物商許可番号が必要です。</p>`);
