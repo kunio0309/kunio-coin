@@ -421,6 +421,30 @@ details#perk-admin[open]>summary::after{content:"閉じる ▾";}
 .tl-s{font-size:11px;font-weight:700;color:#fff;margin-top:5px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tl-go{position:relative;z-index:1;flex:none;margin-left:8px;padding:9px 14px;border-radius:30px;background:linear-gradient(135deg,#b9f6ca,#14b886);color:#00210c;font-weight:900;font-size:15px;box-shadow:0 4px 14px rgba(20,184,134,.5)}
 .tl-go.lock{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.35);box-shadow:none;font-size:13px}
+/* 宝箱のパズル（セミナー特典のツール） */
+@keyframes pzpop{0%{transform:scale(1.6);opacity:0;filter:brightness(2.2)}60%{transform:scale(.96);opacity:1;filter:brightness(1.6)}100%{transform:scale(1);filter:brightness(1)}}
+@keyframes pzglow{0%,100%{box-shadow:0 8px 26px rgba(255,213,79,.25),inset 0 0 30px rgba(255,213,79,.08)}50%{box-shadow:0 8px 40px rgba(255,213,79,.6),inset 0 0 40px rgba(255,213,79,.2)}}
+.pz-card{position:relative;display:block;width:100%;margin-bottom:16px;padding:14px 14px 12px;border:2px solid transparent;border-radius:18px;cursor:pointer;text-align:left;font-family:'Noto Sans JP',sans-serif;color:#fff;
+  background:linear-gradient(120deg,#031a12,#06291c 55%,#0b3a28) padding-box,linear-gradient(120deg,#ffe9a3,#d4a017 35%,#0a5c40 65%,#ffd54f) border-box;box-shadow:0 8px 26px rgba(20,184,134,.25)}
+.pz-card:active{transform:scale(.99)}
+.pz-card.done{animation:pzglow 2.4s ease-in-out infinite}
+.pz-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.pz-k{font-size:11px;font-weight:900;color:#ffd54f;letter-spacing:.08em;background:rgba(255,213,79,.12);border:1px solid rgba(255,213,79,.4);border-radius:20px;padding:2px 10px;white-space:nowrap}
+.pz-t{font-size:17px;font-weight:900;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pz-n{font-size:15px;font-weight:900;color:#ffd54f;white-space:nowrap}
+.pz-n b{font-size:24px}
+.pz-art{position:relative;width:100%;aspect-ratio:3/2;border-radius:12px;overflow:hidden;background:#000}
+.pz-art img{position:absolute;display:block;pointer-events:none}
+.pz-art .pz-base{inset:0;width:100%;height:100%}
+.pz-art .pz-p.new{animation:pzpop .9s cubic-bezier(.2,.9,.3,1.2) both}
+.pz-art .pz-full{inset:0;width:100%;height:100%}
+.pz-lock{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.6);border:1px solid rgba(255,213,79,.5);color:#ffd54f;font-weight:900;font-size:14px;padding:6px 16px;border-radius:30px;white-space:nowrap}
+.pz-slots{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.pz-slot{font-size:11px;font-weight:900;text-align:center;padding:6px 2px;border-radius:10px;background:rgba(255,255,255,.07);border:1px dashed rgba(255,255,255,.3);color:rgba(255,255,255,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pz-slot.on{background:linear-gradient(135deg,#ffe082,#d4a017);border:1px solid #ffe082;color:#2a1c00}
+.pz-msg{margin-top:10px;font-size:12px;font-weight:700;line-height:1.7;opacity:.92;text-align:center}
+.pz-msg b{color:#ffd54f}
+.pz-go{display:block;margin-top:10px;text-align:center;padding:11px 14px;border-radius:30px;background:linear-gradient(135deg,#b9f6ca,#14b886);color:#00210c;font-weight:900;font-size:15px;box-shadow:0 4px 14px rgba(20,184,134,.5)}
 @media (max-width:380px){.tl-banner{padding-left:104px}.tl-fl{transform:scale(.85);transform-origin:left center}.tl-t{font-size:17px}}
 #tl-pop{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(6,10,7,.74)}
 #tl-pop .tl-pc{max-width:360px;width:100%;border-radius:20px;padding:26px 22px;text-align:center;color:#fff;
@@ -1672,23 +1696,89 @@ async function toolApi(body){
 }
 // 参加者：全員に「営業ツール」の入口を出す。受け取った人は開ける。まだの人は、押すと条件を案内する
 window._toolState = 'none';   // none（まだ）／gift（受け取った）／moved（KUNIO-COINへ引き継ぎ済み）
-async function loadToolCard(){
-  const el = document.getElementById('tool-card'); if(!el) return;
-  const draw = () => {
-    const st = window._toolState;
-    el.innerHTML = `<button class="tl-banner" onclick="tapToolBanner(this)">
-      <span class="tl-glow"></span><span class="tl-shine"></span>
-      <span class="tl-fl"><img src="../lp/f2.webp" alt=""><img src="../lp/f3.webp" alt=""><img src="../lp/f1.webp" alt=""></span>
-      <span class="tl-tx"><span class="tl-k">SEMINAR BONUS</span><span class="tl-t">営業ページ作成</span>
-        <span class="tl-s">${st==='gift' ? '不動産業者向け・チラシとページ' : st==='moved' ? 'KUNIO-COINへ引き継ぎ済み' : '不動産業者向け'}</span></span>
-      <span class="tl-go${st==='gift' ? '' : ' lock'}">${st==='gift' ? '開く ›' : st==='moved' ? '案内 ›' : '🔒 特典'}</span></button>`;
-  };
-  window._toolState = 'none'; draw();
+
+const PZ_DIR = 'puzzle/';
+const PZ_LABELS = ['自己紹介','課題1','課題2','最後の感想文'];
+const PZ_POS = [[0,0,517,367],[449,0,900,302],[0,299,452,600],[383,233,900,600]]; // 900x600 の中の位置
+function pzPieceImg(i, isNew){
+  const [x0,y0,x1,y1] = PZ_POS[i];
+  const st = `left:${x0/9}%;top:${y0/6}%;width:${(x1-x0)/9}%;height:${(y1-y0)/6}%;${isNew?'animation-delay:'+(0.25+0.35*isNew)+'s':''}`;
+  return `<img class="pz-p${isNew?' new':''}" src="${PZ_DIR}p${i+1}.webp" alt="" style="${st}">`;
+}
+// have: [true/false x4]、state: 'none'|'gift'|'moved'、fresh: 新しくはまったピースの番号の一覧
+function pzHtml(have, state, fresh){
+  const n = have.filter(Boolean).length;
+  const opened = (state==='gift' || state==='moved');
+  let art;
+  if(opened){
+    art = `<img class="pz-full" src="${PZ_DIR}full.webp" alt="完成した宝箱の絵">`;
+  }else{
+    art = `<img class="pz-base" src="${PZ_DIR}base.webp" alt="宝箱のパズル">` +
+      have.map((h,i)=> h ? pzPieceImg(i, fresh.includes(i) ? (fresh.indexOf(i)+1) : 0) : '').join('') +
+      (n===0 ? '<span class="pz-lock">🔒 4つのピースで宝箱が開く</span>' : '');
+  }
+  const slots = PZ_LABELS.map((l,i)=> (have[i]||opened) ? `<div class="pz-slot on">🧩 ${l}</div>` : `<div class="pz-slot">🔒 ？</div>`).join('');
+  let msg;
+  if(state==='gift') msg = '<span class="pz-go">🎁 宝箱を開ける（営業ページ作成ツール）›</span>';
+  else if(state==='moved') msg = '<div class="pz-msg">KUNIO-COINへ引き継ぎ済み。<b>KUNIO-COIN</b>のトップから開いてください。</div>';
+  else if(n>=4) msg = '<div class="pz-msg">🎉 <b>パズル完成！</b> KUNIOの確認待ちです。<br>OKが出ると、宝箱が開きます。</div>';
+  else msg = `<div class="pz-msg">4つのピースをそろえると、<b>宝箱</b>が開きます。<br>ピースのそろえ方は、セミナーの中でお伝えします。</div>`;
+  return `<div class="pz-card${(n>=4||opened)?' done':''}" role="button" tabindex="0" onclick="tapToolBanner(this)">
+    <div class="pz-head"><span class="pz-k">セミナー特典</span><span class="pz-t">宝箱のパズル</span>${opened?'':`<span class="pz-n"><b>${n}</b>/4</span>`}</div>
+    <div class="pz-art">${art}</div>
+    <div class="pz-slots">${slots}</div>${msg}</div>`;
+}
+// ピースがはまった音（カチッ＋キラッ）
+function pzClickSound(k){
   try{
+    const ac = new (window.AudioContext||window.webkitAudioContext)(); const t0 = ac.currentTime + 0.25 + 0.35*k;
+    const b = ac.createBuffer(1, ac.sampleRate*0.04, ac.sampleRate); const d = b.getChannelData(0);
+    for(let i=0;i<d.length;i++) d[i] = (Math.random()*2-1) * Math.pow(1-i/d.length, 4);
+    const s = ac.createBufferSource(); s.buffer = b; const g = ac.createGain(); g.gain.value = 0.9; s.connect(g).connect(ac.destination); s.start(t0);
+    [1568, 2093].forEach((f,j)=>{ const o = ac.createOscillator(), og = ac.createGain(); o.type='sine'; o.frequency.value=f;
+      og.gain.setValueAtTime(0.0001, t0+0.05+j*0.08); og.gain.exponentialRampToValueAtTime(0.18, t0+0.07+j*0.08); og.gain.exponentialRampToValueAtTime(0.0001, t0+0.5+j*0.08);
+      o.connect(og).connect(ac.destination); o.start(t0+0.05+j*0.08); o.stop(t0+0.6+j*0.08); });
+  }catch(e){}
+}
+// ピースのそろい具合：今ある記録を読むだけ（新しく保存する項目は無い）
+const PZ_LAST_LABEL = '最後の感想文';
+async function pzLoadHave(uid){
+  const have = [false,false,false,false];
+  try{
+    const [intro, as, ps, hs] = await Promise.all([
+      getDoc(doc(db,'seminar_posts','intro_'+uid)),
+      getDocs(query(collection(db,'seminar_assignments'), where('active','==',true))),
+      getDocs(query(collection(db,'seminar_posts'), where('uid','==',uid), limit(300))),
+      getDocs(query(collection(db,'seminar_coin_history'), where('uid','==',uid), limit(200)))
+    ]);
+    have[0] = intro.exists();
+    const perk = as.docs.map(d=>({id:d.id,...d.data()})).filter(a=>a.grantsPerk===true)
+      .sort((x,y)=>(x.createdAt?.seconds||0)-(y.createdAt?.seconds||0));
+    const done = new Set(ps.docs.map(d=>d.data()).filter(p=>p.type!=='intro').map(p=>p.assignmentId));
+    have[1] = !!(perk[0] && done.has(perk[0].id));
+    have[2] = !!(perk[1] && done.has(perk[1].id));
+    have[3] = hs.docs.map(d=>d.data()).some(h=>h.type==='code' && String(h.comment||'').trim()===PZ_LAST_LABEL);
+  }catch(e){ console.error(e); }
+  return have;
+}
+async function loadToolCard(){
+  const el = document.getElementById('tool-card'); if(!el || !currentUser) return;
+  const uid = currentUser.uid;
+  window._toolState = 'none';
+  const [have] = await Promise.all([ pzLoadHave(uid), (async()=>{ try{
     const j = await toolApi({ act:'status' });
     if(j.ok) window._toolState = j.moved ? 'moved' : j.gift ? 'gift' : 'none';
-  }catch(e){ console.error(e); }
-  draw();
+  }catch(e){ console.error(e); } })() ]);
+  if(!currentUser || currentUser.uid !== uid) return;
+  // 前に見たときから、新しくはまったピース
+  const key = 'gensen_pz_' + uid; let prev = 0;
+  try{ prev = Number(localStorage.getItem(key)) || 0; }catch(e){}
+  const mask = have.reduce((m,h,i)=> h ? (m|(1<<i)) : m, 0);
+  const fresh = [0,1,2,3].filter(i=> have[i] && !(prev & (1<<i)));
+  try{ localStorage.setItem(key, String(mask)); }catch(e){}
+  window._pzHave = have;
+  el.innerHTML = pzHtml(have, window._toolState, window._toolState==='none' ? fresh : []);
+  if(window._toolState==='none') fresh.forEach((i,k)=>pzClickSound(k));
 }
 function toolPop(title, html){
   const old = document.getElementById('tl-pop'); if(old) old.remove();
@@ -1701,11 +1791,12 @@ window.tapToolBanner = function(btn){
   const st = window._toolState;
   if(st === 'gift'){ openToolFromGensen(btn); return; }
   if(st === 'moved'){ toolPop('KUNIO-COINに引き継ぎました', '<p>これからは、KUNIO-COINのトップにある<br>「営業ページ作成」から開いてください。</p>'); return; }
-  toolPop('<span style="font-size:13px;color:#ffd54f;">セミナー特典</span><br>営業ページ作成ツール', `<p style="font-weight:400;text-align:left;">不動産屋さんに配る<b>チラシと営業ページ</b>を、あなたの名前と連絡先入りで作れる道具です。<br>不動産屋さんから、<b>無料回収やお金をもらっての引き上げの仕事</b>を紹介してもらうために使います。</p>
-    <div style="font-size:13px;font-weight:900;color:#ffd54f;margin-bottom:2px;">もらい方</div>
-    <ul><li>① 自己紹介を投稿する</li><li>② セミナーが終わるごとに、簡単な課題を提出する（2回）</li><li>③ KUNIOからOKをもらう</li></ul>
-    <div style="font-size:13px;font-weight:900;color:#ffd54f;margin-bottom:2px;">いつもらえる？</div>
-    <p style="font-weight:400;text-align:left;">セミナーの<b>最後の方</b>で、条件を満たした方にお渡しします。<br>使い方や、<b>なぜこれを使うのか</b>をセミナーで学んだうえで、ぜひ最大限に活用してください。</p>
+  const n = (window._pzHave||[]).filter(Boolean).length;
+  toolPop('<span style="font-size:13px;color:#ffd54f;">セミナー特典</span><br>宝箱のパズル', `<p style="font-weight:400;text-align:left;">4つのピースをそろえると、<b>宝箱</b>が開きます。<br>中には、セミナー参加者だけの<b>特別な道具</b>が入っています。</p>
+    <div style="font-size:13px;font-weight:900;color:#ffd54f;margin-bottom:2px;">いまのピース</div>
+    <p style="font-weight:400;text-align:left;"><b>${n} / 4</b> そろっています。${n>=4 ? '<br>パズル完成！ KUNIOの確認待ちです。OKが出ると、宝箱が開きます。' : '<br>ピースのそろえ方は、セミナーの中でお伝えします。'}</p>
+    <div style="font-size:13px;font-weight:900;color:#ffd54f;margin-bottom:2px;">いつ開く？</div>
+    <p style="font-weight:400;text-align:left;">セミナーの<b>最後の方</b>で、4つそろった方の宝箱が開きます。<br>使い方や、<b>なぜこれを使うのか</b>をセミナーで学んだうえで、ぜひ最大限に活用してください。</p>
     <p style="font-size:12px;font-weight:400;opacity:.85;margin-top:-6px;">※ページを作るには、古物商許可番号が必要です。</p>`);
 };
 window.openToolFromGensen = async function(btn){
@@ -3647,6 +3738,7 @@ window.saveIntroClosed = async function(){
 let _nudgeRunning = null;
 function refreshIntroNudge(){
   loadReplyNews();
+  if(window._pzHave){ try{ loadToolCard(); }catch(e){} }   // 出したあとに、パズルのピースを読み直す
   if(_nudgeRunning) return _nudgeRunning;
   _nudgeRunning = _refreshIntroNudge().finally(()=>{ _nudgeRunning = null; });
   return _nudgeRunning;
@@ -3951,7 +4043,8 @@ async function loadCodeBox(){
   let show = false, names = [];
   try{
     const s = await getDoc(doc(db,'seminar_config','codes'));
-    const items = vqHideItems(s.exists() && Array.isArray(s.data().items) ? s.data().items : []);
+    // 「最後の感想文」の合言葉は、お知らせには出さないが、入力欄（ここ）では受け付ける
+    const items = vqHideItems(s.exists() && Array.isArray(s.data().items) ? s.data().items : [], true);
     const live = items.filter(x=> !(x.expiresAt && x.expiresAt.toDate && x.expiresAt.toDate() <= new Date()));
     show = live.length>0;
     names = live.map(x=>x.label).filter(Boolean);
@@ -3961,8 +4054,8 @@ async function loadCodeBox(){
   if(now) now.textContent = names.length ? ('いま受付中：' + names.join('・')) : '';
 }
 // TikTok・自己紹介クイズ用の合言葉は、専用のカードで渡すので「合言葉を入力する」お知らせには出さない（生徒側の止め）
-function vqHideItems(items){
-  const HIDE = ['tiktok','自己紹介クイズ（短い版）','自己紹介クイズ（長い版）'];
+function vqHideItems(items, keepLast){
+  const HIDE = ['tiktok','自己紹介クイズ（短い版）','自己紹介クイズ（長い版）'].concat(keepLast ? [] : ['最後の感想文']);
   return items.filter(x=>!HIDE.includes(String(x && x.label || '').trim().toLowerCase()));
 }
 // 管理者：ONの合言葉の名前だけを、参加者が読める場所に写す（合言葉そのものは写さない）
