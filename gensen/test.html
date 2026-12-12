@@ -648,7 +648,8 @@ details#perk-admin[open]>summary::after{content:"閉じる ▾";}
         <textarea id="post-text" class="form-textarea" maxlength="1400" placeholder="今日のセミナーの感想を書いてください"></textarea>
         <div class="intro-q" style="font-size:13px;">💡 何を学びましたか？（アウトプットしてみましょう）</div>
         <textarea id="post-learn" class="form-textarea" maxlength="1400" placeholder="今日のセミナーで知ったこと・気づいたことを書いてください"></textarea>
-        <input class="form-input" type="text" id="post-link" placeholder="リンク（任意） https://..." autocomplete="off">
+        <div id="post-redeem"></div>
+        <input class="form-input" type="hidden" id="post-link" value="">
         <button class="btn-primary" id="post-btn" onclick="submitPost()" style="margin-bottom:0;">投稿する</button>
         <div style="font-size:11px;color:var(--dim);margin-top:10px;line-height:1.7;">投稿は参加者全員が読めます。この投稿へのコメント（やりとり）を書けるのは、KUNIOと投稿した本人だけです。</div>
       </div>
@@ -3517,19 +3518,24 @@ function renderBoard(){
   const dayWrap = document.getElementById('day-wrap'); if(dayWrap) dayWrap.style.display = cur ? '' : 'none';
   // ボタンごとに、その中身だけを出す（自己紹介のフォームは「自己紹介」のときだけ／課題の提出欄は課題のときだけ）
   const isIntro = (_boardFilter==='intro');
-  // この回に結びついた合言葉（KUNIOがONにしていて、期限内のもの）があれば、入力欄を出す
-  const br = document.getElementById('board-redeem');
+  // 生放送の合言葉：感想文を出す前は、感想文の枠の中に。出したあとは、上に別の枠で（あとから入れられる）
+  const br = document.getElementById('board-redeem'), pr = document.getElementById('post-redeem');
   if(br){
-    const items = (cur && window._codeItems) ? window._codeItems.filter(x=>x.assignmentId===cur.id && x.label && !(x.expiresAt && x.expiresAt.toDate && x.expiresAt.toDate() <= new Date())) : [];
-    const got = window._gotLabels || new Set();
-    const open = items.filter(x=>!got.has(x.label)), done = items.filter(x=>got.has(x.label));
-    br.innerHTML = open.length
-      ? `<div class="card"><div class="section-title">🔑 生放送の合言葉（わかる方だけ・未記入でもOK）</div>
-          <div style="font-size:12px;color:var(--dim);margin-bottom:12px;line-height:1.7;">生放送に参加していて、合言葉がわかる方は、ご記入ください。コインがもらえます。書かなくても、感想文は提出できます。感想文を出したあとに、ここだけ入れるのもOKです。（同じ合言葉は1人1回まで）</div>
-          <input class="form-input" type="text" id="board-redeem-input" placeholder="合言葉" autocomplete="off" autocapitalize="off" onkeydown="if(event.key==='Enter' && !event.isComposing && event.keyCode!==229)redeemCode('board')">
-          <button class="btn-primary" id="board-redeem-btn" onclick="redeemCode('board')" style="margin-bottom:0;">受け取る</button></div>`
-      : (done.length ? '<div style="font-size:13px;color:var(--gb);font-weight:700;margin-bottom:14px;">✅ この回の合言葉は、受け取り済みです</div>' : '');
-    if(open.length || done.length) br.innerHTML += '<div class="day-sep"></div>';
+    br.innerHTML = ''; if(pr) pr.innerHTML = '';
+    if(cur && !isIntro){
+      const items = window._codeItems ? window._codeItems.filter(x=>x.assignmentId===cur.id && x.label) : [];
+      const got = window._gotLabels || new Set();
+      const done = items.some(x=>got.has(x.label));
+      const mine0 = _me ? (window._myPostsAll||[]).filter(p=>p.uid===_me.uid && p.type!=='intro') : [];
+      const formShown = !cur.closed && !(mine0.length && !window._showNewPost);
+      const head = `<div class="intro-q" style="font-size:13px;">🔑 生放送の合言葉（任意）</div>
+          <div style="font-size:12px;color:var(--dim);margin-bottom:8px;line-height:1.7;">生放送に参加していた方は、特典としてコインが多くもらえます。<br>わからない方は空欄のままでOK。あとから入れることもできます。</div>
+          <input class="form-input" type="text" id="board-redeem-input" placeholder="合言葉" autocomplete="off" autocapitalize="off"`;
+      if(done) br.innerHTML = '<div style="font-size:13px;color:var(--gb);font-weight:700;margin-bottom:14px;">✅ この回の生放送の合言葉は、受け取り済みです</div><div class="day-sep"></div>';
+      else if(formShown && pr) pr.innerHTML = head + '>';
+      else br.innerHTML = `<div class="card">${head} onkeydown="if(event.key==='Enter' && !event.isComposing && event.keyCode!==229)redeemCode('board')">
+          <button class="btn-primary" id="board-redeem-btn" onclick="redeemCode('board')" style="margin-bottom:0;">受け取る</button></div><div class="day-sep"></div>`;
+    }
   }
   const introCard = document.getElementById('intro-card'); if(introCard) introCard.style.display = isIntro ? '' : 'none';
   const card = document.getElementById('post-card'), sel = document.getElementById('post-assign'), wrap = document.getElementById('post-assign-wrap');
@@ -3560,7 +3566,7 @@ function renderBoard(){
       card.style.display = '';
       document.getElementById('post-card-title').textContent = '✍️ ' + cur.title + 'を提出する';
       { const d = draftLoad('post_' + cur.id), pt = document.getElementById('post-text'), pl = document.getElementById('post-link'), pn = document.getElementById('post-learn');
-        if(d && (d.text || d.link || d.learn)){ if(!pt.value) pt.value = d.text || ''; if(!pl.value) pl.value = d.link || ''; if(!pn.value) pn.value = d.learn || ''; } }
+        if(d && (d.text || d.link || d.learn)){ if(!pt.value) pt.value = d.text || '';  if(!pn.value) pn.value = d.learn || ''; } }
     }
   } else { wrap.style.display = 'none'; card.style.display = 'none'; sel.innerHTML = ''; mySub.innerHTML = ''; }
   document.getElementById('feed-title-main').textContent = isIntro ? '👀 みんなの自己紹介を読んでみよう！' : ('👀 みんなの' + (cur ? '「' + cur.title + '」' : '課題') + 'を読んでみよう！');
@@ -3946,6 +3952,7 @@ window.submitPost = async function(){
   const feel = document.getElementById('post-text').value.trim();
   const learn = document.getElementById('post-learn').value.trim();
   const link = document.getElementById('post-link').value.trim();
+  const liveCode = ((document.getElementById('board-redeem-input')||{}).value||'').trim();
   if(!feel || !learn){ showToast('「感想文」と「何を学びましたか？」の両方を書いてください'); return; }
   // 入れ物は今までと同じ1つ（text）。見出しを付けて、2つを1つにまとめて保存する
   const text = '【感想】\n' + feel + '\n\n【学んだこと】\n' + learn;
@@ -3989,6 +3996,9 @@ window.submitPost = async function(){
     await loadBoard();
     refreshIntroNudge();
     showSubmitted(chosen.title, getsBonus ? reward : 0, !!chosen.approval);
+    // 合言葉も書いてあれば、続けて受け取る（感想文を出したあとは、上の枠に入力欄が移っている）
+    const ci = document.getElementById('board-redeem-input');
+    if(liveCode && ci && document.getElementById('board-redeem-btn')){ ci.value = liveCode; await redeemCode('board'); }
   }catch(e){ showToast('投稿できませんでした：'+(e.code||e.message)); }
   finally{ btn.disabled = false; btn.textContent = '投稿する'; }
 };
