@@ -211,6 +211,7 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
 .post-tag{display:inline-block;font-size:10px;color:var(--gold);border:1px solid rgba(255,213,79,.4);
   border-radius:8px;padding:1px 8px;margin-bottom:6px;}
 .post-text{font-size:14px;line-height:1.8;white-space:pre-wrap;word-break:break-word;}
+.post-text .pt-h{display:block;font-size:12px;color:var(--gold);font-weight:700;}
 .post-link{display:block;font-size:12px;color:var(--gb);margin-top:6px;word-break:break-all;}
 .post-badge{display:inline-block;font-size:12px;font-weight:700;color:var(--gb);background:rgba(105,240,174,.1);
   border:1px solid rgba(105,240,174,.3);border-radius:10px;padding:3px 10px;margin-top:8px;}
@@ -643,7 +644,10 @@ details#perk-admin[open]>summary::after{content:"閉じる ▾";}
           <div style="font-size:12px;color:var(--dim);margin-bottom:6px;">どの課題への提出ですか？</div>
           <select id="post-assign" class="form-input" style="margin-bottom:0;"></select>
         </div>
-        <textarea id="post-text" class="form-textarea" maxlength="3000" placeholder="課題の内容を書いてください"></textarea>
+        <div class="intro-q" style="font-size:13px;margin-top:0;">📝 感想文</div>
+        <textarea id="post-text" class="form-textarea" maxlength="1400" placeholder="今日のセミナーの感想を書いてください"></textarea>
+        <div class="intro-q" style="font-size:13px;">💡 何を学びましたか？（アウトプットしてみましょう）</div>
+        <textarea id="post-learn" class="form-textarea" maxlength="1400" placeholder="今日のセミナーで知ったこと・気づいたことを書いてください"></textarea>
         <input class="form-input" type="text" id="post-link" placeholder="リンク（任意） https://..." autocomplete="off">
         <button class="btn-primary" id="post-btn" onclick="submitPost()" style="margin-bottom:0;">投稿する</button>
         <div style="font-size:11px;color:var(--dim);margin-top:10px;line-height:1.7;">投稿は参加者全員が読めます。この投稿へのコメント（やりとり）を書けるのは、KUNIOと投稿した本人だけです。</div>
@@ -2871,7 +2875,7 @@ function renderPost(p, forAdmin, extraHtml){
            : `<div class="post-link" style="color:var(--dim);">🔗 ${escHtml(p.link)}</div>`)
     : '';
   const isIntro = (p.type==='intro' && p.intro && typeof p.intro==='object');
-  const bodyHtml = isIntro ? renderIntroBody(p.intro, p.text) : `<div class="post-text">${escHtml(p.text||'')}</div>`;
+  const bodyHtml = isIntro ? renderIntroBody(p.intro, p.text) : `<div class="post-text">${escHtml(p.text||'').replace(/^【(感想|学んだこと)】\n/gm, '<span class="pt-h">$1</span>')}</div>`;
   const tagHtml = isIntro ? '<div class="post-tag">👋 自己紹介</div>' : tag;
   const nLike = p.likeCount||0;
   const liked = _myLikes.has(p.id);
@@ -3555,8 +3559,8 @@ function renderBoard(){
       mySub.innerHTML = '';
       card.style.display = '';
       document.getElementById('post-card-title').textContent = '✍️ ' + cur.title + 'を提出する';
-      { const d = draftLoad('post_' + cur.id), pt = document.getElementById('post-text'), pl = document.getElementById('post-link');
-        if(d && (d.text || d.link)){ if(!pt.value) pt.value = d.text || ''; if(!pl.value) pl.value = d.link || ''; } }
+      { const d = draftLoad('post_' + cur.id), pt = document.getElementById('post-text'), pl = document.getElementById('post-link'), pn = document.getElementById('post-learn');
+        if(d && (d.text || d.link || d.learn)){ if(!pt.value) pt.value = d.text || ''; if(!pl.value) pl.value = d.link || ''; if(!pn.value) pn.value = d.learn || ''; } }
     }
   } else { wrap.style.display = 'none'; card.style.display = 'none'; sel.innerHTML = ''; mySub.innerHTML = ''; }
   document.getElementById('feed-title-main').textContent = isIntro ? '👀 みんなの自己紹介を読んでみよう！' : ('👀 みんなの' + (cur ? '「' + cur.title + '」' : '課題') + 'を読んでみよう！');
@@ -3722,9 +3726,9 @@ function applyIntroDraft(d){
 }
 function hasIntroText(d){ return !!(d && (d.pref || d.age || d.goal || d.kobutsu || d.exp || d.past || d.reason || d.comment)); }
 function postDraftKind(){ const s = document.getElementById('post-assign'); return (s && s.value) ? 'post_' + s.value : ''; }
-['post-text','post-link'].forEach(id => {
+['post-text','post-link','post-learn'].forEach(id => {
   const e = document.getElementById(id);
-  if(e) e.addEventListener('input', () => draftSave(postDraftKind(), { text: document.getElementById('post-text').value, link: document.getElementById('post-link').value }));
+  if(e) e.addEventListener('input', () => draftSave(postDraftKind(), { text: document.getElementById('post-text').value, learn: document.getElementById('post-learn').value, link: document.getElementById('post-link').value }));
 });
 
 window.toggleIntroExp = function(){
@@ -3939,9 +3943,12 @@ window.goAssignment = function(key){ _boardFilter = key; switchTab('user','board
 
 window.submitPost = async function(){
   if(!currentUser || !_me){ showToast('名前を登録してください'); return; }
-  const text = document.getElementById('post-text').value.trim();
+  const feel = document.getElementById('post-text').value.trim();
+  const learn = document.getElementById('post-learn').value.trim();
   const link = document.getElementById('post-link').value.trim();
-  if(!text){ showToast('投稿の内容を入力してください'); return; }
+  if(!feel || !learn){ showToast('「感想文」と「何を学びましたか？」の両方を書いてください'); return; }
+  // 入れ物は今までと同じ1つ（text）。見出しを付けて、2つを1つにまとめて保存する
+  const text = '【感想】\n' + feel + '\n\n【学んだこと】\n' + learn;
   if(link && !safeUrl(link)){ showToast('リンクは https:// から始まる形で入力してください'); return; }
   const asel = document.getElementById('post-assign');
   const chosen = _assignments.find(a=>a.id===(asel&&asel.value));
@@ -3949,7 +3956,7 @@ window.submitPost = async function(){
   const reward = Number(chosen.reward)||0;
   const claimed = window._claimedAssign || new Set();
   const getsBonus = reward>0 && !claimed.has(chosen.id);
-  if(getsBonus && text.length < 10){ showToast('10文字以上で書いてください（提出ボーナスがもらえます）'); return; }
+  if(getsBonus && (feel.length + learn.length) < 10){ showToast('10文字以上で書いてください（提出ボーナスがもらえます）'); return; }
   const btn = document.getElementById('post-btn');
   btn.disabled = true; btn.textContent = '投稿中...';
   try{
@@ -3977,6 +3984,7 @@ window.submitPost = async function(){
     window._showNewPost = false;
     draftClear(postDraftKind());
     document.getElementById('post-text').value = '';
+    document.getElementById('post-learn').value = '';
     document.getElementById('post-link').value = '';
     await loadBoard();
     refreshIntroNudge();
