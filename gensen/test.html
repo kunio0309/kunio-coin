@@ -2733,8 +2733,9 @@ function renderAssignAdmin(){
   el.innerHTML = shown.length ? shown.map(a=>`<div class="code-card" data-id="${escHtml(a.id)}">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
       <span style="font-size:14px;font-weight:700;">📌 ${escHtml(a.title)}</span>
-      <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:${a.active?'var(--gb)':'var(--dim)'};">
-        <input type="checkbox" ${a.active?'checked':''} onchange="toggleAssignment(this)" style="width:18px;height:18px;accent-color:var(--gb);">${a.active?'公開中':'非公開'}</label>
+      <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+        <span style="font-size:12px;font-weight:800;color:${a.active?'var(--gb)':'var(--dim)'};text-align:right;line-height:1.4;">生徒に公開<br>${a.active?'ON（見えている）':'OFF（見えていない）'}</span>
+        <label class="toggle-switch"><input type="checkbox" ${a.active?'checked':''} onchange="toggleAssignment(this)"><span class="toggle-slider"></span></label></div>
     </div>
     <textarea class="form-textarea assign-edit-body" maxlength="1500" style="min-height:90px;">${escHtml(a.body||'')}</textarea>
     <label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;margin-bottom:8px;color:${a.closed?'#ff8a80':'var(--dim)'};">
@@ -2787,10 +2788,12 @@ window.addAssignment = async function(){
 };
 window.toggleAssignment = async function(el){
   const id = el.closest('.code-card').dataset.id;
+  if(el.checked && !confirm('この課題を、生徒の画面に出します（公開ON）。よろしいですか？')){ el.checked = false; return; }
+  if(!el.checked && !confirm('この課題を、生徒の画面から隠します（公開OFF）。\n※宝箱のピースの数え方も変わります。受付を止めたいだけなら「受付終了」を押してください。\nよろしいですか？')){ el.checked = true; return; }
   try{
     await updateDoc(doc(db,'seminar_assignments',id),{ active: el.checked });
     await fetchAssignments(true); renderAssignAdmin();
-    showToast(el.checked ? '✅ 公開しました（参加者に見えます）' : '非公開にしました');
+    showToast(el.checked ? '✅ 公開ONにしました（生徒に見えます）' : '公開OFFにしました（生徒には見えません）');
   }catch(e){ el.checked = !el.checked; showToast('❌ 変更できませんでした'); }
 };
 window.toggleAssignClosed = async function(el){
