@@ -2692,7 +2692,8 @@ function assignCodesHtml(a){
         <input type="number" class="grant-input ac-pts2" min="1" placeholder="枚数" style="width:90px;"><span style="font-size:13px;color:var(--dim);">枚</span></div>
       <div style="font-size:11px;color:var(--dim);margin-bottom:4px;">終了日時（空欄＝期限なし）</div>
       <input class="form-input ac-exp" type="datetime-local">
-      <button class="btn-primary" onclick="addCodeToAssign(this)" style="margin-bottom:0;">＋ この回の合言葉を登録する（OFFで登録）</button>
+      <button class="btn-primary" onclick="addCodeToAssign(this)" style="margin-bottom:6px;">＋ この回の合言葉を登録する</button>
+      <div style="font-size:11px;color:var(--dim);line-height:1.6;">登録しただけでは、まだ使えません（生徒が入れても、コインは出ません）。生放送で合言葉を言うときに、上のスイッチをONにしてください。</div>
     </div></details>`;
 }
 window.addCodeToAssign = async function(btn){
@@ -2715,9 +2716,18 @@ window.addCodeToAssign = async function(btn){
   if(ev){ const dt = new Date(ev); if(isNaN(dt.getTime())){ showToast('終了日時が正しくありません'); return; } expiresAt = Timestamp.fromDate(dt); }
   try{
     const ref = doc(db,'seminar_codes',id);
-    if((await getDoc(ref)).exists()){ showToast('同じ合言葉がすでに登録されています'); return; }
+    const ex = await getDoc(ref);
+    if(ex.exists()){
+      const ed = ex.data();
+      if(ed.assignmentId === aid){ showToast('この合言葉は、もうこの回につながっています'); return; }
+      // 合言葉の画面で先に登録していた合言葉は、この回につなげ直せるようにする
+      if(!confirm('「' + (ed.code||raw) + '」は、もう登録されています。\nこの回（' + (a?a.title:'') + '）の合言葉として、つなげますか？\n（名前と枚数は、いま入れたものに変わります）')) return;
+      await updateDoc(ref,{ assignmentId:aid, label, points, points2, points2From, expiresAt });
+      showToast('✅ この回の合言葉として、つなげました（まだ使えません。生放送で言うときにスイッチをONにしてください）');
+      await refreshAssignCodes(); return;
+    }
     await setDoc(ref,{ code:raw, label, points, points2, points2From, active:false, assignmentId:aid, expiresAt, createdAt:serverTimestamp() });
-    showToast('✅ 合言葉を登録しました（OFFです。生放送で言うときに、ONにしてください）');
+    showToast('✅ 合言葉を登録しました（まだ使えません。生放送で言うときにスイッチをONにしてください）');
     await refreshAssignCodes();
   }catch(e){ showToast('❌ 登録できませんでした：'+(e.code||e.message)); }
 };
