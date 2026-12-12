@@ -3080,7 +3080,7 @@ window.makeAiDraft = async function(btn){
 // ── 管理画面：受付・公開の切り替えを「2つのボタン」にする（中の仕組みは、元のチェックをそのまま使う） ──
 const SWITCHES = [
   { sel:'#intro-closed-toggle',    name:'自己紹介の受付',   on:'受付中', off:'受付終了', reverse:true },
-  { sel:'input[onchange="toggleAssignClosed(this)"]', name:'この課題の提出受付', on:'受付中', off:'受付終了', reverse:true },
+  { sel:'input[onchange="toggleAssignClosed(this)"]', name:'締め切り（生徒に公開したあとの話）', on:'締め切らない', off:'締め切る', reverse:true },
   { sel:'#exchange-enabled-toggle', name:'特典交換ページ', on:'公開中', off:'停止中' },
   { sel:'#join-enabled-toggle',     name:'入会割引',       on:'公開中', off:'停止中' },
   { sel:'#offer-enabled-toggle',    name:'教材の特典',     on:'公開中', off:'停止中' },
