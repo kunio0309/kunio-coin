@@ -1779,9 +1779,19 @@ function pzHtml(have, state, fresh){
     <div class="pz-slots">${slots}</div>${msg}</div>`;
 }
 // ピースがはまった音（カチッ＋キラッ）
+// スマホ（特にiPhone）は、画面に触れた瞬間でないと音を出せない → 最初に触れたときに音の準備をしておき、同じものを使い回す
+function pzAC(){
+  if(!window._pzAC) window._pzAC = new (window.AudioContext||window.webkitAudioContext)();
+  if(window._pzAC.state === 'suspended') window._pzAC.resume();
+  return window._pzAC;
+}
+['pointerdown','touchend','click','keydown'].forEach(ev=> document.addEventListener(ev, ()=>{
+  try{ if(navigator.audioSession) navigator.audioSession.type = 'playback';
+    const ac = pzAC(); const b = ac.createBuffer(1,1,22050); const s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); s.start(0); }catch(e){}
+}, {capture:true, passive:true}));
 function pzClickSound(k){
   try{
-    const ac = new (window.AudioContext||window.webkitAudioContext)(); const t0 = ac.currentTime + 0.25 + 0.35*k;
+    const ac = pzAC(); const t0 = ac.currentTime + 0.25 + 0.35*k;
     const b = ac.createBuffer(1, ac.sampleRate*0.04, ac.sampleRate); const d = b.getChannelData(0);
     for(let i=0;i<d.length;i++) d[i] = (Math.random()*2-1) * Math.pow(1-i/d.length, 4);
     const s = ac.createBufferSource(); s.buffer = b; const g = ac.createGain(); g.gain.value = 0.9; s.connect(g).connect(ac.destination); s.start(t0);
@@ -1793,7 +1803,7 @@ function pzClickSound(k){
 // ── 渡せない人：4つそろった瞬間に、ブブー！と髑髏 ──
 function pzBuzz(){
   try{
-    const ac = new (window.AudioContext||window.webkitAudioContext)(); const t = ac.currentTime + 0.05;
+    const ac = pzAC(); const t = ac.currentTime + 0.05;
     [[0,0.38],[0.45,0.9]].forEach(([s,e])=>{ [150,155].forEach(f=>{ const o = ac.createOscillator(), g = ac.createGain(); o.type='square'; o.frequency.value=f;
       g.gain.setValueAtTime(0.0001,t+s); g.gain.exponentialRampToValueAtTime(0.12,t+s+0.02); g.gain.setValueAtTime(0.12,t+e-0.04); g.gain.exponentialRampToValueAtTime(0.0001,t+e);
       o.connect(g).connect(ac.destination); o.start(t+s); o.stop(t+e+0.02); }); });
@@ -1818,7 +1828,7 @@ function pzBoo(el, delay){
 // ── パズル：完成の演出（4つそろった瞬間） ──
 function pzFanfare(big){
   try{
-    const ac = new (window.AudioContext||window.webkitAudioContext)(); const t = ac.currentTime + 0.05;
+    const ac = pzAC(); const t = ac.currentTime + 0.05;
     const notes = big ? [523,659,784,1047,784,1047,1319,1568] : [523,659,784,1047,1319];
     notes.forEach((f,i)=>{ const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = f;
       const st = t + i*(big?0.13:0.11), len = (i===notes.length-1) ? 1.2 : 0.22;
