@@ -4108,14 +4108,14 @@ function renderAdminPost(p){
   const logs = (p.rewardLog||[]).slice().reverse().map(l=>
     `<div style="font-size:11px;color:var(--dim);">・${(l.amount||0).toLocaleString()}枚（${fmtDT(l.at)}）</div>`).join('');
   const autoNote = (p.type==='intro' && _introFlags[p.uid])
-    ? '<div style="font-size:12px;font-weight:700;color:var(--gb);margin-bottom:6px;">🎁 自己紹介ボーナス（自動）は配布済みです</div>' : '';
+    ? '<div style="font-size:12px;font-weight:700;color:var(--gb);margin-bottom:6px;">🎁 自己紹介ボーナス：自動で配布済み</div>' : '';
   const panel = `<div style="background:var(--d3);border-radius:10px;padding:10px;margin-top:10px;">
     <div class="react-row" data-r="${escHtml(p.reaction||'')}" style="display:flex;gap:6px;align-items:center;margin-bottom:10px;">
       <span style="font-size:12px;color:var(--dim);">リアクション</span>${reactBtns(p.reaction)}</div>
     ${autoNote}
     ${total>0
-      ? `<div style="font-size:12px;font-weight:700;color:var(--gb);margin-bottom:4px;">配布済み 合計 ${total.toLocaleString()}枚</div>${logs}`
-      : '<div style="font-size:12px;color:var(--dim);">まだ配布していません</div>'}
+      ? `<div style="font-size:12px;font-weight:700;color:var(--gb);margin-bottom:4px;">🪙 KUNIOからの配布：合計 ${total.toLocaleString()}枚</div>${logs}`
+      : '<div style="font-size:12px;color:var(--dim);">🪙 KUNIOからの配布：まだなし</div>'}
     <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px;">
       <input type="text" class="reward-message" maxlength="100" placeholder="💬 添える言葉（本人の画面に出ます・空欄でもOK）" style="width:100%;box-sizing:border-box;background:var(--d3);border:1px solid var(--border);border-radius:8px;padding:9px 10px;color:var(--text);font-size:13px;display:block;">
       <input type="number" class="grant-input reward-amount" value="1000" min="1" style="width:90px;">
@@ -4154,7 +4154,9 @@ async function loadAdminPosts(){
     _introFlags = {};
     try{ (await getDocs(collection(db,'seminar_users'))).forEach(d=>{ if(d.data().introBonusGiven) _introFlags[d.id]=true; }); }catch(e){}
     const snap = await getDocs(query(collection(db,'seminar_posts'), limit(300)));
-    _adminPosts = snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+    // 未返信を上に、その中は新しい順（返信した投稿は、読み込み直すまで今の場所のまま）
+    const noReply = p => (p.kunioReply && p.kunioReply.text) ? 1 : 0;
+    _adminPosts = snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(noReply(a)-noReply(b)) || ((b.createdAt?.seconds||0)-(a.createdAt?.seconds||0)));
     ensureAdminFilter(); renderAssignAdmin();
     renderAdminPosts();
   }catch(e){
