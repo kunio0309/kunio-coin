@@ -435,6 +435,12 @@ details#perk-admin[open]>summary::after{content:"閉じる ▾";}
 .pz-slot.on{background:linear-gradient(135deg,#ffe082,#d4a017);border:1px solid #ffe082;color:#2a1c00;animation:pzslot 2.2s ease-in-out infinite}
 .pz-msg{margin-top:10px;font-size:12px;font-weight:700;line-height:1.7;opacity:.92;text-align:center}
 .pz-msg b{color:#ffd54f}
+.pz-left{margin-top:12px;text-align:center;font-weight:900;color:#fff;font-size:12px;line-height:1.5}
+.pz-left span{display:inline-block;color:#ffd54f;font-size:16px}
+.pz-left b{font-size:1.5em;margin:0 2px}
+.pz-left.l2 span{font-size:22px}
+.pz-left.l1 span{font-size:30px;text-shadow:0 0 14px rgba(255,213,79,.8);animation:pzLeftPulse 1.2s ease-in-out infinite}
+@keyframes pzLeftPulse{50%{transform:scale(1.08)}}
 #pz-skull{position:fixed;inset:0;z-index:10002;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#000;color:#fff;font-weight:900;cursor:pointer}
 #pz-skull::after{content:'';position:absolute;inset:0;background:#b00000;mix-blend-mode:multiply;animation:pzRed .35s 4 alternate;pointer-events:none}
 #pz-skull{justify-content:flex-start;padding:3vh 5vw 2vh;overflow-y:auto}
@@ -523,7 +529,7 @@ function pzHtml(have, state, fresh){
   else if(state==='moved') msg = '<div class="pz-msg">KUNIO-COINへ引き継ぎ済み。<b>KUNIO-COIN</b>のトップから開いてください。</div>';
   else if(n>=4 && window._pzBlocked && window._pzClaimErr) msg = `<div class="pz-msg">💀 <b>パズル完成！</b> ${escHtml(window._pzClaimErr).replace(/\n/g,'<br>')}</div>`;
   else if(n>=4) msg = window._pzClaimErr ? `<div class="pz-msg">🎉 <b>パズル完成！</b><br>${escHtml(window._pzClaimErr).replace(/\n/g,'<br>')}</div>` : '<div class="pz-msg">🎉 <b>パズル完成！</b> 宝箱を開けています…</div>';
-  else msg = `<div class="pz-msg">4つのピースをそろえると、<b>宝箱</b>が開きます。<br>セミナーが終わるごとに、感想文を出してピースを集めよう！</div>`;
+  else msg = `<div class="pz-left l${4-n}">最強ツールが使えるまで<br><span>あと<b>${4-n}</b>ピース</span></div><div class="pz-msg">4つのピースをそろえると、<b>宝箱</b>が開きます。<br>セミナーが終わるごとに、感想文を出してピースを集めよう！</div>`;
   return `<div class="pz-card${(n>=4||opened)?' done':''}" role="button" tabindex="0" onclick="tapToolBanner(this)">
     <div class="pz-head"><span class="pz-k">セミナー特典</span><span class="pz-t">最強集客ツール！！</span>${opened?'':`<span class="pz-n"><b>${n}</b>/4</span>`}</div>
     <div class="pz-art">${art}</div>
