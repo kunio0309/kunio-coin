@@ -3933,7 +3933,7 @@ async function _refreshIntroNudge(){
         <button class="btn-text" data-k="${escHtml('day:'+a.id)}" onclick="dismissCard(this)" style="margin-top:10px;font-size:12px;">いまはやらない（閉じる）</button></div>`);
     });
     // どの回にも結びついていない合言葉は、これまでどおり、単独のカード
-    liveCodes.filter(x=>!usedCodes.has(x) && !hid.has('code:'+x.label)).forEach(x=> cards.push(`<div class="intro-cta">
+    liveCodes.filter(x=>!x.assignmentId && !usedCodes.has(x) && !hid.has('code:'+x.label)).forEach(x=> cards.push(`<div class="intro-cta">
         <div class="big">🔑 ${escHtml(x.label)}</div>
         <div class="sub">生放送でお伝えした合言葉を入力して、コインをもらいましょう。</div>
         <button class="btn-primary" onclick="goRedeem()" style="margin-bottom:0;">合言葉を入力する</button>
@@ -4186,7 +4186,8 @@ async function loadCodeBox(){
     const s = await getDoc(doc(db,'seminar_config','codes'));
     // 「最後の感想文」の合言葉は、お知らせには出さないが、入力欄（ここ）では受け付ける
     const items = vqHideItems(s.exists() && Array.isArray(s.data().items) ? s.data().items : [], true);
-    const live = items.filter(x=> !(x.expiresAt && x.expiresAt.toDate && x.expiresAt.toDate() <= new Date()));
+    // 回（課題）につないだ合言葉は、その課題の中だけで入れる。コインの画面には出さない
+    const live = items.filter(x=> !x.assignmentId && !(x.expiresAt && x.expiresAt.toDate && x.expiresAt.toDate() <= new Date()));
     show = live.length>0;
     names = live.map(x=>x.label).filter(Boolean);
   }catch(e){}
