@@ -448,6 +448,14 @@ details#perk-admin[open]>summary::after{content:"閉じる ▾";}
 .pz-slot.on{background:linear-gradient(135deg,#ffe082,#d4a017);border:1px solid #ffe082;color:#2a1c00;animation:pzslot 2.2s ease-in-out infinite}
 .pz-msg{margin-top:10px;font-size:12px;font-weight:700;line-height:1.7;opacity:.92;text-align:center}
 .pz-msg b{color:#ffd54f}
+#pz-skull{position:fixed;inset:0;z-index:10002;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#000;color:#fff;font-weight:900;cursor:pointer;animation:pzShake .1s 10}
+#pz-skull::after{content:'';position:absolute;inset:0;background:#b00000;mix-blend-mode:multiply;animation:pzRed .35s 4 alternate;pointer-events:none}
+#pz-skull img{width:min(92vw,92vh);height:min(92vw,92vh);object-fit:contain}
+#pz-skull i{font-style:normal;font-size:min(70vw,60vh);line-height:1}
+#pz-skull b{position:absolute;bottom:8vh;font-size:clamp(40px,12vw,96px);color:#ff2a2a;letter-spacing:.08em;text-shadow:0 0 18px #000,0 0 6px #000}
+#pz-skull small{position:absolute;bottom:3vh;font-size:13px;opacity:.7}
+@keyframes pzRed{from{opacity:0}to{opacity:.85}}
+@keyframes pzShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 .pz-go{display:block;margin-top:10px;text-align:center;padding:11px 14px;border-radius:30px;background:linear-gradient(135deg,#b9f6ca,#14b886);color:#00210c;font-weight:900;font-size:15px;box-shadow:0 4px 14px rgba(20,184,134,.5)}
 /* パズル：完成と、宝箱が開く演出 */
 @keyframes pzflash{0%{opacity:0}15%{opacity:.95}100%{opacity:0}}
@@ -1750,7 +1758,8 @@ function pzHtml(have, state, fresh){
   let msg;
   if(state==='gift') msg = '<span class="pz-go">🎁 宝箱を開ける（営業ページ作成ツール）›</span>';
   else if(state==='moved') msg = '<div class="pz-msg">KUNIO-COINへ引き継ぎ済み。<b>KUNIO-COIN</b>のトップから開いてください。</div>';
-  else if(n>=4) msg = window._pzClaimErr ? `<div class="pz-msg">🎉 <b>パズル完成！</b><br>${escHtml(window._pzClaimErr)}</div>` : '<div class="pz-msg">🎉 <b>パズル完成！</b> 宝箱を開けています…</div>';
+  else if(n>=4 && window._pzBlocked) msg = `<div class="pz-msg">💀 <b>パズル完成！</b> ${escHtml(window._pzClaimErr).replace(/\n/g,'<br>')}</div>`;
+  else if(n>=4) msg = window._pzClaimErr ? `<div class="pz-msg">🎉 <b>パズル完成！</b><br>${escHtml(window._pzClaimErr).replace(/\n/g,'<br>')}</div>` : '<div class="pz-msg">🎉 <b>パズル完成！</b> 宝箱を開けています…</div>';
   else msg = `<div class="pz-msg">4つのピースをそろえると、<b>宝箱</b>が開きます。<br>セミナーが終わるごとに、感想文を出してピースを集めよう！</div>`;
   return `<div class="pz-card${(n>=4||opened)?' done':''}" role="button" tabindex="0" onclick="tapToolBanner(this)">
     <div class="pz-head"><span class="pz-k">セミナー特典</span><span class="pz-t">宝箱のパズル</span>${opened?'':`<span class="pz-n"><b>${n}</b>/4</span>`}</div>
@@ -1768,6 +1777,25 @@ function pzClickSound(k){
       og.gain.setValueAtTime(0.0001, t0+0.05+j*0.08); og.gain.exponentialRampToValueAtTime(0.18, t0+0.07+j*0.08); og.gain.exponentialRampToValueAtTime(0.0001, t0+0.5+j*0.08);
       o.connect(og).connect(ac.destination); o.start(t0+0.05+j*0.08); o.stop(t0+0.6+j*0.08); });
   }catch(e){}
+}
+// ── 渡せない人：4つそろった瞬間に、ブブー！と髑髏 ──
+function pzBuzz(){
+  try{
+    const ac = new (window.AudioContext||window.webkitAudioContext)(); const t = ac.currentTime + 0.05;
+    [[0,0.38],[0.45,0.9]].forEach(([s,e])=>{ [150,155].forEach(f=>{ const o = ac.createOscillator(), g = ac.createGain(); o.type='square'; o.frequency.value=f;
+      g.gain.setValueAtTime(0.0001,t+s); g.gain.exponentialRampToValueAtTime(0.12,t+s+0.02); g.gain.setValueAtTime(0.12,t+e-0.04); g.gain.exponentialRampToValueAtTime(0.0001,t+e);
+      o.connect(g).connect(ac.destination); o.start(t+s); o.stop(t+e+0.02); }); });
+  }catch(e){}
+}
+function pzBoo(el, delay){
+  setTimeout(()=>{
+    if(document.getElementById('pz-skull')) return;
+    const d = document.createElement('div'); d.id = 'pz-skull';
+    d.innerHTML = '<img src="' + PZ_DIR + 'skull.webp" alt="" onerror="this.outerHTML=\'<i>💀</i>\'"><b>ブブー！</b><small>画面をタップすると閉じます</small>';
+    d.onclick = ()=> d.remove();
+    document.body.appendChild(d);
+    pzBuzz();
+  }, delay||0);
 }
 // ── パズル：完成の演出（4つそろった瞬間） ──
 function pzFanfare(big){
@@ -1812,8 +1840,10 @@ function pzOpenShow(){
 }
 // ピースのそろい具合：今ある記録を読むだけ（新しく保存する項目は無い）
 const PZ_LAST_LABEL = '最後の感想文';
+const PZ_BLOCK_MSG = 'おめでとうございます。\n\nただ、すでにコミュニティ（KUNIO-COIN）のメンバーの方には、特典の重複を防ぐため、この宝箱のツールはお渡しできない決まりになっています。ご了承ください。やれることをやりましょう！！';
 async function pzLoadHave(uid){
   const have = [false,false,false,false];
+  window._pzBlocked = false;
   try{
     const [intro, as, ps, hs] = await Promise.all([
       getDoc(doc(db,'seminar_posts','intro_'+uid)),
@@ -1821,8 +1851,9 @@ async function pzLoadHave(uid){
       getDocs(query(collection(db,'seminar_posts'), where('uid','==',uid), limit(300))),
       getDocs(query(collection(db,'seminar_coin_history'), where('uid','==',uid), limit(200)))
     ]);
-    // 自己紹介をKUNIOが非表示にした人は、1つ目のピースが入らない（ツールを渡したくない人を止めるため）
-    have[0] = intro.exists() && intro.data().hidden !== true;
+    // 自己紹介をKUNIOが非表示にした人：ピースは見た目どおり入れるが、4つそろっても宝箱は開かない（サーバーも渡さない）
+    have[0] = intro.exists();
+    window._pzBlocked = intro.exists() && intro.data().hidden === true;
     const perk = as.docs.map(d=>({id:d.id,...d.data()})).filter(a=>a.grantsPerk===true)
       .sort((x,y)=>(x.createdAt?.seconds||0)-(y.createdAt?.seconds||0));
     const done = new Set(ps.docs.map(d=>d.data()).filter(p=>p.type!=='intro').map(p=>p.assignmentId));
@@ -1848,10 +1879,10 @@ async function loadToolCard(){
   const fresh = [0,1,2,3].filter(i=> have[i] && !(prev & (1<<i)));
   try{ localStorage.setItem(key, String(mask)); }catch(e){}
   window._pzHave = have;
-  window._pzClaimErr = '';
+  window._pzClaimErr = window._pzBlocked ? PZ_BLOCK_MSG : '';
   pzRender(el, have, window._toolState, fresh, uid);
   // 4つそろった → その場で宝箱を開ける（サーバーが、本人の記録を読んで確かめる）
-  if(window._toolState==='none' && have.every(Boolean)){
+  if(window._toolState==='none' && have.every(Boolean) && !window._pzBlocked){
     const wait = fresh.length ? (2600 + 350*fresh.length) : 0;
     let j = null;
     try{ j = await toolApi({ act:'claim', name:(_me && _me.bandName) || '' }); }catch(e){ console.error(e); }
@@ -1872,7 +1903,8 @@ function pzRender(el, have, state, fresh, uid){
   if(state==='none'){
     fresh.forEach((i,k)=>pzClickSound(k));
     // 最後のピースがはまって、4つそろった瞬間
-    if(have.every(Boolean) && fresh.length) pzCelebrate(card, 600 + 350*fresh.length);
+    if(have.every(Boolean) && fresh.length){ if(window._pzBlocked) pzBoo(card, 600 + 350*fresh.length); else pzCelebrate(card, 600 + 350*fresh.length); }
+    else if(have.every(Boolean) && window._pzBlocked) pzBoo(card, 0);
   }
   // KUNIOがOKを出して、はじめて見たとき：宝箱が開く
   if(state==='gift' && uid){
@@ -1908,6 +1940,7 @@ window.tapToolBanner = function(btn){
   if(st === 'gift'){ openToolFromGensen(btn); return; }
   if(st === 'moved'){ toolPop('KUNIO-COINに引き継ぎました', '<p>これからは、KUNIO-COINのトップにある<br>「営業ページ作成」から開いてください。</p>'); return; }
   const n = (window._pzHave||[]).filter(Boolean).length;
+  if(window._pzBlocked && n>=4){ pzBoo(null, 0); toolPop('💀 ブブー！<br>🎉 パズル完成！', '<p>' + escHtml(PZ_BLOCK_MSG).replace(/\n/g,'<br>') + '</p>'); return; }
   toolPop('<span style="font-size:13px;color:#ffd54f;">セミナー特典</span><br>宝箱のパズル', `<p style="font-weight:400;text-align:left;">4つのピースをそろえると、<b>宝箱</b>が開きます。<br>中には、セミナー参加者だけの<b>ツール</b>が入っています。</p>
     <div style="font-size:13px;font-weight:900;color:#ffd54f;margin-bottom:2px;">いまのピース</div>
     <p style="font-weight:400;text-align:left;"><b>${n} / 4</b> そろっています。${n>=4 ? '<br>パズル完成！ もう少しで宝箱が開きます。' : '<br>自己紹介と、セミナーが終わるごとの感想文で、ピースがそろいます。'}</p>
