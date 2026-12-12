@@ -1821,7 +1821,8 @@ async function pzLoadHave(uid){
       getDocs(query(collection(db,'seminar_posts'), where('uid','==',uid), limit(300))),
       getDocs(query(collection(db,'seminar_coin_history'), where('uid','==',uid), limit(200)))
     ]);
-    have[0] = intro.exists();
+    // 自己紹介をKUNIOが非表示にした人は、1つ目のピースが入らない（ツールを渡したくない人を止めるため）
+    have[0] = intro.exists() && intro.data().hidden !== true;
     const perk = as.docs.map(d=>({id:d.id,...d.data()})).filter(a=>a.grantsPerk===true)
       .sort((x,y)=>(x.createdAt?.seconds||0)-(y.createdAt?.seconds||0));
     const done = new Set(ps.docs.map(d=>d.data()).filter(p=>p.type!=='intro').map(p=>p.assignmentId));
@@ -1939,7 +1940,7 @@ async function loadToolProgress(){
     ps.forEach(d=>{
       const p = d.data(); const u = p.uid; if(!u) return;
       const x = pr[u] || (pr[u] = { intro:false, ok:new Set() });
-      if(d.id === 'intro_'+u || p.type === 'intro') x.intro = true;
+      if(d.id === 'intro_'+u || p.type === 'intro'){ if(p.hidden !== true) x.intro = true; }
       else if(p.assignmentId && (p.reaction === 'like' || p.reaction === 'super')) x.ok.add(p.assignmentId);
     });
     window._toolProgress = pr;
