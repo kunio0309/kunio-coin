@@ -1762,7 +1762,7 @@ function pzHtml(have, state, fresh){
   if(opened){
     art = `<img class="pz-full" src="${PZ_DIR}full.webp" alt="完成した宝箱の絵">`;
   }else{
-    art = `<img class="pz-base" src="${PZ_DIR}base.webp" alt="宝箱のパズル">` +
+    art = `<img class="pz-base" src="${PZ_DIR}base.webp" alt="最強集客ツール">` +
       have.map((h,i)=> h ? pzPieceImg(i, fresh.includes(i) ? (fresh.indexOf(i)+1) : 0) : '').join('') +
       (n===0 ? '<span class="pz-lock">🔒 4つのピースで宝箱が開く</span>' : '');
   }
@@ -1774,7 +1774,7 @@ function pzHtml(have, state, fresh){
   else if(n>=4) msg = window._pzClaimErr ? `<div class="pz-msg">🎉 <b>パズル完成！</b><br>${escHtml(window._pzClaimErr).replace(/\n/g,'<br>')}</div>` : '<div class="pz-msg">🎉 <b>パズル完成！</b> 宝箱を開けています…</div>';
   else msg = `<div class="pz-msg">4つのピースをそろえると、<b>宝箱</b>が開きます。<br>セミナーが終わるごとに、感想文を出してピースを集めよう！</div>`;
   return `<div class="pz-card${(n>=4||opened)?' done':''}" role="button" tabindex="0" onclick="tapToolBanner(this)">
-    <div class="pz-head"><span class="pz-k">セミナー特典</span><span class="pz-t">宝箱のパズル</span>${opened?'':`<span class="pz-n"><b>${n}</b>/4</span>`}</div>
+    <div class="pz-head"><span class="pz-k">セミナー特典</span><span class="pz-t">最強集客ツール！！</span>${opened?'':`<span class="pz-n"><b>${n}</b>/4</span>`}</div>
     <div class="pz-art">${art}</div>
     <div class="pz-slots">${slots}</div>${msg}</div>`;
 }
@@ -1969,7 +1969,7 @@ window.tapToolBanner = function(btn){
   if(st === 'moved'){ toolPop('KUNIO-COINに引き継ぎました', '<p>これからは、KUNIO-COINのトップにある<br>「営業ページ作成」から開いてください。</p>'); return; }
   const n = (window._pzHave||[]).filter(Boolean).length;
   if(window._pzBlocked && n>=4){ pzBoo(document.getElementById('tool-card'), 0); toolPop('💀 パズル完成！', '<p>' + escHtml(PZ_BLOCK_MSG).replace(/\n/g,'<br>') + '</p>'); return; }
-  toolPop('<span style="font-size:13px;color:#ffd54f;">セミナー特典</span><br>宝箱のパズル', `<p style="font-weight:400;text-align:left;">4つのピースをそろえると、<b>宝箱</b>が開きます。<br>中には、セミナー参加者だけの<b>ツール</b>が入っています。</p>
+  toolPop('<span style="font-size:13px;color:#ffd54f;">セミナー特典</span><br>最強集客ツール！！', `<p style="font-weight:400;text-align:left;">4つのピースをそろえると、<b>宝箱</b>が開きます。<br>中には、セミナー参加者だけの<b>ツール</b>が入っています。</p>
     <div style="font-size:13px;font-weight:900;color:#ffd54f;margin-bottom:2px;">いまのピース</div>
     <p style="font-weight:400;text-align:left;"><b>${n} / 4</b> そろっています。${n>=4 ? '<br>パズル完成！ もう少しで宝箱が開きます。' : '<br>自己紹介と、セミナーが終わるごとの感想文で、ピースがそろいます。'}</p>
     <div style="font-size:13px;font-weight:900;color:#ffd54f;margin-bottom:2px;">いつ開く？</div>
