@@ -3476,10 +3476,16 @@ async function decorateBoardChips(){
   loadReplyNews();
 }
 // ── 管理者：切り替えボタンに「件数・未返信」を出す ──
+// 未返信＝KUNIOがまだ返信していない投稿。KUNIOが非表示にした投稿は数えない（承認制の確認待ちは数える）
+function needsReply(p){
+  if(p.kunioReply && p.kunioReply.text) return false;
+  if(p.hidden && !isPendingPost(p)) return false;
+  return true;
+}
 function decorateAdminChips(){
   document.querySelectorAll('#admin-post-chips .chip').forEach(c=>{
     const k = c.dataset.k; if(!(k==='intro' || String(k).startsWith('a:'))) return;
-    const list = filterPosts(_adminPosts||[], k), wait = list.filter(p=>!p.kunioReply).length;
+    const list = filterPosts(_adminPosts||[], k), wait = list.filter(needsReply).length;
     c.querySelectorAll('.mark').forEach(m=>m.remove());
     const n = document.createElement('span'); n.className = 'mark mark-end'; n.textContent = list.length+'件'; c.appendChild(n);
     if(wait){ const w = document.createElement('span'); w.className = 'mark mark-no'; w.textContent = '未返信 '+wait; c.appendChild(w); }
@@ -4155,7 +4161,7 @@ async function loadAdminPosts(){
     try{ (await getDocs(collection(db,'seminar_users'))).forEach(d=>{ if(d.data().introBonusGiven) _introFlags[d.id]=true; }); }catch(e){}
     const snap = await getDocs(query(collection(db,'seminar_posts'), limit(300)));
     // 未返信を上に、その中は新しい順（返信した投稿は、読み込み直すまで今の場所のまま）
-    const noReply = p => (p.kunioReply && p.kunioReply.text) ? 1 : 0;
+    const noReply = p => needsReply(p) ? 0 : 1;
     _adminPosts = snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(noReply(a)-noReply(b)) || ((b.createdAt?.seconds||0)-(a.createdAt?.seconds||0)));
     ensureAdminFilter(); renderAssignAdmin();
     renderAdminPosts();
