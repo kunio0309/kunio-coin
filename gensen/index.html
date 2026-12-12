@@ -2,6 +2,13 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
+<script>
+/* LINEの中で開かれたら、いつものブラウザ（Safari・Chrome）で開き直す */
+(function(){try{var u=navigator.userAgent||'';
+if(/\bLine\//.test(u)&&!/openExternalBrowser=1/.test(location.search)){
+var q=location.search;location.href=location.pathname+(q?q+'&':'?')+'openExternalBrowser=1'+location.hash;}
+}catch(e){}})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <title>源泉コイン</title>
 <meta name="mobile-web-app-capable" content="yes">
