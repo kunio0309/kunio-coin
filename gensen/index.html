@@ -1801,7 +1801,7 @@ function pzBoo(el, delay){
     if(document.getElementById('pz-skull')) return;
     const d = document.createElement('div'); d.id = 'pz-skull';
     const art = el && el.querySelector && el.querySelector('.pz-art');
-    d.innerHTML = '<img src="' + PZ_DIR + 'skull.webp" alt="" onerror="this.outerHTML=\'<i>💀</i>\'"><b>努力する方向性を<br>間違えないように</b><p>' + escHtml('💀 パズル完成！ ' + PZ_BLOCK_MSG).replace(/\n/g,'<br>') + '</p><small>画面をタップすると閉じます</small>';
+    d.innerHTML = '<img src="' + PZ_DIR + 'skull.webp" alt="" onerror="this.outerHTML=\'<i>💀</i>\'"><p>' + escHtml('💀 パズル完成！ ' + PZ_BLOCK_MSG).replace(/\n/g,'<br>') + '</p><small>画面をタップすると閉じます</small>';
     d.onclick = ()=> d.remove();
     document.body.appendChild(d);
     const im = d.querySelector('img');
