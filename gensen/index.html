@@ -4158,7 +4158,11 @@ function renderAdminPosts(){
   const nPend = _adminPosts.filter(isPendingPost).length;
   const pendBanner = (nPend && _adminFilter!=='pending')
     ? `<div style="background:rgba(255,213,79,.1);border:1px solid rgba(255,213,79,.45);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13px;font-weight:700;color:var(--gold);">⏳ OK待ち（まだみんなに見えていない）が ${nPend}件 あります <button class="btn-grant" onclick="setAdminFilter('pending')" style="margin-left:8px;">見る</button></div>` : '';
-  el.innerHTML = pendBanner + (posts.length
+  // 課題の非表示を、まとめて表示に戻すボタン（自己紹介には出さない）
+  const nHid = String(_adminFilter).startsWith('a:') ? posts.filter(p=>p.hidden).length : 0;
+  const showAllBtn = nHid
+    ? `<button class="btn-grant" onclick="showAllHiddenPosts()" style="width:100%;padding:12px;margin-bottom:12px;font-size:14px;">👁 この課題の非表示 ${nHid}件を、全部みんなに見せる</button>` : '';
+  el.innerHTML = pendBanner + showAllBtn + (posts.length
     ? posts.map(renderAdminPost).join('')
     : '<div style="font-size:13px;color:var(--dim);text-align:center;padding:16px;">'+(_adminFilter==='pending'?'OK待ちは、ありません':'まだ提出はありません')+'</div>');
 }
@@ -4249,6 +4253,21 @@ window.rewardPost = async function(btn){
   }
 };
 
+window.showAllHiddenPosts = async function(){
+  if(!String(_adminFilter).startsWith('a:')) return;
+  const list = filterPosts(_adminPosts, _adminFilter).filter(p=>p.hidden);
+  if(!list.length){ showToast('非表示の投稿はありません'); return; }
+  if(!confirm(`この課題の非表示 ${list.length}件を、全部みんなに見えるようにします。よろしいですか？`)) return;
+  try{
+    for(let i=0;i<list.length;i+=400){
+      const batch = writeBatch(db);
+      list.slice(i,i+400).forEach(p=> batch.update(doc(db,'seminar_posts',p.id), { hidden:false, approvedAt:serverTimestamp() }));
+      await batch.commit();
+    }
+    showToast(`✅ ${list.length}件を、みんなに見えるようにしました`);
+  }catch(e){ showToast('❌ 表示できませんでした：'+(e.code||e.message)); }
+  await loadAdminPosts();
+};
 window.togglePostHidden = async function(btn, hide){
   const post = btn.closest('.post');
   try{
