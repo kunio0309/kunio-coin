@@ -2704,7 +2704,8 @@ async function fetchAssignments(forAdmin){
       }
     }catch(e){}
   }
-  _assignments = snap.docs.map(d=>({id:d.id,...d.data()})).sort((x,y)=>(x.createdAt?.seconds||0)-(y.createdAt?.seconds||0));
+  // 承認制（OKを押すまで見せない）は使わない。投稿は出したらすぐ、みんなに見える。見せたくない投稿は「非表示にする」で隠す
+  _assignments = snap.docs.map(d=>({id:d.id,...d.data(), approval:false})).sort((x,y)=>(x.createdAt?.seconds||0)-(y.createdAt?.seconds||0));
 }
 // 承認制の課題で、まだKUNIOがOKしていない投稿
 function isPendingPost(p){
@@ -2714,7 +2715,7 @@ function isPendingPost(p){
 }
 function chipsHtml(sel, fnName, withOff){
   const items = [['intro','👋 自己紹介'], ..._assignments.map(a=>['a:'+a.id, a.title + ((withOff && !a.active) ? '（非公開）' : '')])];
-  if(withOff){ const n = (window._adminPosts||[]).filter(isPendingPost).length; items.push(['pending', '⏳ 確認待ち'+(n?'（'+n+'）':'')]); items.push(['new', '＋ 新しい課題']); }
+  if(withOff){ const n = (window._adminPosts||[]).filter(isPendingPost).length; items.push(['new', '＋ 新しい課題']); }
   return items.map(([k,l])=>`<button class="chip${sel===k?' on':''}" data-k="${escHtml(k)}" onclick="${fnName}(this.dataset.k)">${escHtml(l)}</button>`).join('');
 }
 function filterPosts(posts, sel){
@@ -2811,6 +2812,15 @@ async function refreshAssignCodes(){
   await loadAdminCodes(); renderAssignAdmin();
   try{ await loadCodes(); }catch(e){}
 }
+// 宝箱のパズルは4ピース：1/4＝自己紹介、2/4・3/4＝ピースにした課題（公開中・古い順）、4/4＝合言葉
+function pieceLabel(a){
+  if(!a.grantsPerk) return 'ピースにならない';
+  if(!a.active) return 'ピースにする（生徒に公開すると数えられます）';
+  const list = _assignments.filter(x=>x.grantsPerk && x.active);
+  const i = list.findIndex(x=>x.id===a.id);
+  if(i>1) return '⚠️ ピースは課題2つまでなので、数えられません';
+  return (i+2)+'/4ピース目（1/4は自己紹介、4/4は合言葉）';
+}
 function renderAssignAdmin(){
   const el = document.getElementById('admin-assign-list'); if(!el) return;
   ensureAdminFilter();
@@ -2826,9 +2836,7 @@ function renderAssignAdmin(){
     <label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;margin-bottom:8px;color:${a.closed?'#ff8a80':'var(--dim)'};">
       <input type="checkbox" ${a.closed?'checked':''} onchange="toggleAssignClosed(this)" style="width:18px;height:18px;accent-color:#ff8a80;">提出の受付を終了する（課題と、みんなの投稿は、そのまま見られます）${a.closed?'：終了中':''}</label>
     <label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;margin-bottom:8px;color:${a.grantsPerk?'var(--gb)':'var(--dim)'};">
-      <input type="checkbox" ${a.grantsPerk?'checked':''} onchange="toggleGrantsPerk(this)" style="width:18px;height:18px;accent-color:var(--gb);">承認すると、特典（ツール）の対象になる${a.grantsPerk?'：ON':''}</label>
-    <label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;margin-bottom:10px;color:${a.approval?'var(--gold)':'var(--dim)'};">
-      <input type="checkbox" ${a.approval?'checked':''} onchange="toggleApproval(this)" style="width:18px;height:18px;accent-color:var(--gold);">承認制（KUNIOがOKした投稿だけ、みんなに表示）${a.approval?'：ON':''}</label>
+      <input type="checkbox" ${a.grantsPerk?'checked':''} onchange="toggleGrantsPerk(this)" style="width:18px;height:18px;accent-color:var(--gb);">🧩 この課題を、宝箱のパズルのピースにする　→ 今：${pieceLabel(a)}</label>
     <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;"><span style="font-size:12px;color:var(--dim);">提出ボーナス（初回のみ）</span>
       <input type="number" class="grant-input assign-edit-reward" value="${Number(a.reward)||0}" min="0" style="width:90px;"><span style="font-size:13px;color:var(--dim);">枚</span></div>
     <div style="display:flex;gap:8px;"><button class="btn-grant" onclick="saveAssignBody(this)">内容を保存</button>
@@ -2841,7 +2849,7 @@ function renderAssignAdmin(){
 }
 // 選んだボタンに合わせて、出すカードを切り替える
 function ensureAdminFilter(){
-  if(_adminFilter==='intro' || _adminFilter==='pending' || _adminFilter==='new') return;
+  if(_adminFilter==='intro' || _adminFilter==='new') return;
   if(_adminFilter===null || !_assignments.some(a=>'a:'+a.id===_adminFilter))
     _adminFilter = _assignments.length ? 'a:'+_assignments[_assignments.length-1].id : 'new';
 }
@@ -2853,7 +2861,7 @@ function applyAdminView(){
   show('admin-posts-card', k!=='new');
   const t = document.getElementById('admin-posts-title');
   if(t){ const a = _assignments.find(x=>'a:'+x.id===k);
-    t.textContent = '● ' + (a ? a.title + ' の提出' : k==='intro' ? '自己紹介の投稿' : k==='pending' ? '確認待ちの投稿' : '提出された課題'); }
+    t.textContent = '● ' + (a ? a.title + ' の提出' : k==='intro' ? '自己紹介の投稿' : k==='pending' ? 'OK待ちの投稿（まだみんなに見えていない）' : '提出された課題'); }
 }
 window.addAssignment = async function(){
   const title = document.getElementById('assign-title').value.trim();
@@ -2894,7 +2902,7 @@ window.toggleGrantsPerk = async function(el){
   try{
     await updateDoc(doc(db,'seminar_assignments',id),{ grantsPerk: el.checked });
     await fetchAssignments(true); renderAssignAdmin();
-    showToast(el.checked ? '✅ この課題を承認（または「ツールの対象にする」）すると、その人が特典の対象になります' : '特典の対象にするのをやめました');
+    showToast(el.checked ? '✅ この課題を、宝箱のピースにしました' : '⚠️ この課題を、宝箱のピースから外しました（みんなのピースが1つ減ります）');
   }catch(e){ el.checked = !el.checked; showToast('❌ 変更できませんでした'); }
 };
 window.toggleApproval = async function(el){
@@ -2978,7 +2986,7 @@ function renderPost(p, forAdmin, extraHtml){
         <div style="display:flex;gap:8px;"><button class="btn-grant" onclick="savePostEdit(this)">変更を保存</button>
         <button class="chip" onclick="cancelPostEdit(this)">キャンセル</button></div></div>` : '';
   return `<div class="post" data-id="${escHtml(p.id)}" data-uid="${escHtml(p.uid||'')}">
-    <div class="post-head"><span class="post-name" style="cursor:pointer;" data-uid="${escHtml(p.uid||'')}" onclick="openProfile(this.dataset.uid, this.textContent)">${escHtml(p.name||'—')}</span>${p.hidden?(isPendingPost(p)?'<span class="badge-banned" style="color:var(--gold);border-color:rgba(255,213,79,.5);background:rgba(255,213,79,.1);">確認待ち</span>':'<span class="badge-banned">非表示中</span>'):''}<span class="post-time">${fmtDT(p.createdAt)}${p.editedAt?'（編集済み）':''}</span></div>
+    <div class="post-head"><span class="post-name" style="cursor:pointer;" data-uid="${escHtml(p.uid||'')}" onclick="openProfile(this.dataset.uid, this.textContent)">${escHtml(p.name||'—')}</span>${p.hidden?(isPendingPost(p)?'<span class="badge-banned" style="color:var(--gold);border-color:rgba(255,213,79,.5);background:rgba(255,213,79,.1);">OK待ち（まだ見えない）</span>':'<span class="badge-banned">非表示中（みんなに見えない）</span>'):''}<span class="post-time">${fmtDT(p.createdAt)}${p.editedAt?'（編集済み）':''}</span></div>
     ${tagHtml}
     <div class="draft-src">${bodyHtml}</div>
     ${linkHtml}
@@ -3488,6 +3496,8 @@ function decorateAdminChips(){
     const list = filterPosts(_adminPosts||[], k), wait = list.filter(needsReply).length;
     c.querySelectorAll('.mark').forEach(m=>m.remove());
     const n = document.createElement('span'); n.className = 'mark mark-end'; n.textContent = list.length+'件'; c.appendChild(n);
+    const hid = list.filter(p=>p.hidden).length;
+    if(hid){ const h = document.createElement('span'); h.className = 'mark mark-no'; h.textContent = '非表示 '+hid; c.appendChild(h); }
     if(wait){ const w = document.createElement('span'); w.className = 'mark mark-no'; w.textContent = '未返信 '+wait; c.appendChild(w); }
     else if(list.length){ const w = document.createElement('span'); w.className = 'mark mark-ok'; w.textContent = '✓ 返信済'; c.appendChild(w); }
   });
@@ -4130,7 +4140,7 @@ function renderAdminPost(p){
       <button class="chip" onclick="setRewardAmount(this,5000)">5,000</button>
       <button class="btn-grant" onclick="rewardPost(this)">🪙 配布</button>
       <button class="${isPendingPost(p)?'btn-grant':'chip'}" onclick="togglePostHidden(this,${p.hidden?'false':'true'})">${p.hidden?(isPendingPost(p)?'✅ OKして表示する':'表示に戻す'):'非表示にする'}</button>
-      ${(p.type!=='intro' && (_assignments.find(x=>x.id===p.assignmentId)||{}).grantsPerk) ? '<button class="chip" onclick="grantPerkToPost(this)">🎁 ツールの対象にする</button>' : ''}
+      <!-- 「ツールの対象にする」ボタンは、今回使わない特典のためのもので、紛らわしいので出さない -->
     </div></div>`;
   return renderPost(p, true, panel);
 }
@@ -4147,10 +4157,10 @@ function renderAdminPosts(){
   const posts = filterPosts(_adminPosts, _adminFilter);
   const nPend = _adminPosts.filter(isPendingPost).length;
   const pendBanner = (nPend && _adminFilter!=='pending')
-    ? `<div style="background:rgba(255,213,79,.1);border:1px solid rgba(255,213,79,.45);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13px;font-weight:700;color:var(--gold);">⏳ 確認待ちが ${nPend}件 あります <button class="btn-grant" onclick="setAdminFilter('pending')" style="margin-left:8px;">見る</button></div>` : '';
+    ? `<div style="background:rgba(255,213,79,.1);border:1px solid rgba(255,213,79,.45);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13px;font-weight:700;color:var(--gold);">⏳ OK待ち（まだみんなに見えていない）が ${nPend}件 あります <button class="btn-grant" onclick="setAdminFilter('pending')" style="margin-left:8px;">見る</button></div>` : '';
   el.innerHTML = pendBanner + (posts.length
     ? posts.map(renderAdminPost).join('')
-    : '<div style="font-size:13px;color:var(--dim);text-align:center;padding:16px;">'+(_adminFilter==='pending'?'確認待ちは、ありません':'まだ提出はありません')+'</div>');
+    : '<div style="font-size:13px;color:var(--dim);text-align:center;padding:16px;">'+(_adminFilter==='pending'?'OK待ちは、ありません':'まだ提出はありません')+'</div>');
 }
 async function loadAdminPosts(){
   const el = document.getElementById('admin-posts');
@@ -4251,7 +4261,7 @@ window.togglePostHidden = async function(btn, hide){
       batch.update(doc(db,'seminar_posts',pid), { hidden:false, approvedAt:serverTimestamp() });
       batch.set(doc(db,'seminar_perk_access',puid), { uid:puid, name:(post.querySelector('.post-name')||{}).textContent||'', grantedAt:serverTimestamp(), via:asg.id });
       await batch.commit();
-      showToast('✅ 表示しました。この人は、特典（ツール）の対象にもなりました');
+      showToast('表示しました（みんなに見えます）');
     } else {
       await updateDoc(doc(db,'seminar_posts',pid), hide ? { hidden:true } : { hidden:false, approvedAt:serverTimestamp() });
       showToast(hide ? '非表示にしました' : '表示しました（みんなに見えます）');
