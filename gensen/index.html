@@ -4885,8 +4885,9 @@ async function loadPerkCard(){
       getDoc(doc(db,'seminar_config','perk')),
       getDoc(doc(db,'seminar_users',uid))
     ]);
-    const cfg = cfgS.exists() ? cfgS.data() : {};
-    if(cfg.enabled === false){ el.innerHTML = ''; return; }
+    // 特典の中身をKUNIOが保存して、受け付けているときだけカードを出す（未設定なら何も出さない）
+    if(!cfgS.exists() || cfgS.data().enabled !== true){ el.innerHTML = ''; return; }
+    const cfg = cfgS.data();
     const title = escHtml(cfg.title || '特典');
     // もう見られる状態 → 中身を、ずっと表示
     if(un.exists()){
