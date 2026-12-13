@@ -566,6 +566,7 @@ details#perk-admin[open]>summary::after{content:"閉じる ▾";}
     <div style="display:flex;align-items:center;gap:8px;"><div class="header-badge" id="user-name-badge">—</div><button class="btn-text" onclick="doSignOut()" style="font-size:11px;padding:4px 2px;white-space:nowrap;">ログアウト</button></div>
   </div>
   <div class="content">
+    <div id="event-card"></div>
     <div id="expiry-banner"></div>
     <div class="tabbar">
       <button id="user-tabbtn-coin" class="tab-btn active" onclick="switchTab('user','coin')">💰 コイン</button>
@@ -578,7 +579,6 @@ details#perk-admin[open]>summary::after{content:"閉じる ▾";}
     <div id="reply-news"></div>
     <div id="coin-news"></div>
     <div id="intro-nudge" style="display:none;"></div>
-    <div id="event-card"></div>
     <div id="join-card"></div>
     <div class="card">
       <div class="coin-label">● セミナー参加者専用コイン</div>
@@ -4722,7 +4722,7 @@ async function loadEventCard(){
         ${when ? `<div class="offer-count">📅 ${escHtml(when)}〜</div>` : ''}
         <div style="font-size:14px;font-weight:800;color:var(--gb);margin-bottom:10px;">✅ 参加登録済みです</div>
         ${z ? `
-          ${url ? `<a class="btn-primary" href="${escHtml(url)}" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;text-decoration:none;margin-bottom:10px;">Zoomに参加する</a>` : ''}
+          ${url ? `<a class="btn-primary" href="${escHtml(url)}" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;text-decoration:none;margin-bottom:10px;font-size:20px;padding:20px 12px;background:#16a34a;color:#fff;border-radius:14px;box-shadow:0 4px 0 #0f7a36;">🎥 ここを押してZoomに入る</a>` : ''}
           <div class="bank-box" style="user-select:all;">${z.meetingId ? 'ミーティングID：'+escHtml(z.meetingId)+'\n' : ''}${z.passcode ? 'パスコード：'+escHtml(z.passcode) : ''}</div>
           <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
             <a class="btn-secondary" href="${escHtml(mailHref)}" style="flex:1;min-width:140px;text-align:center;text-decoration:none;margin:0;padding:12px 8px;">📧 自分にメールで送る</a>
