@@ -2380,6 +2380,7 @@ function renderEventCard(item, paid, ptsPaid) {
   const ptsLabel = Number(pts).toLocaleString() + '枚';
   const place = item.place ? '<span class="nj-place">📍 ' + escHtml(item.place) + '</span>' : '';
   const shop = item.placeUrl ? '<a class="nj-link" href="' + escHtml(item.placeUrl) + '" target="_blank" rel="noopener">お店を見る ›</a>' : '';
+  if (paid && njReported(item)) { el.remove(); return; }
   if (paid) {
     el.innerHTML = '<div class="nj-btn nj-paid" onclick="openEventDone(\'' + item.id + '\')">'
       + '<span class="nj-ic">✅</span>'
@@ -2398,6 +2399,9 @@ function renderEventCard(item, paid, ptsPaid) {
   }
   el.style.display = 'block';
 }
+// BANDの完了報告ボタンを押したら、その人のトップから二次会カードを消す（この端末に覚える）
+function njKey(item) { return 'njReported_' + item.eventId + '_' + (window._uid || ''); }
+function njReported(item) { try { return localStorage.getItem(njKey(item)) === '1'; } catch(e) { return false; } }
 // 払った直後に呼ばれる（カードを「お支払い済み」に変える）
 function updateEventBanner(item) { renderEventCard(item, true); }
 window.openEventDone = function(itemId) {
@@ -2406,7 +2410,15 @@ window.openEventDone = function(itemId) {
   const d = document.getElementById('event-done-date');
   if (d) d.textContent = '🗓 ' + eventDateLabel(item) + (item.place ? '　' + item.place : '');
   const a = document.getElementById('event-done-band');
-  if (a) a.href = item.bandUrl || 'https://band.us/band/97842858/post';
+  if (a) {
+    a.href = item.bandUrl || 'https://band.us/band/97842858/post';
+    a.onclick = function() {
+      try { localStorage.setItem(njKey(item), '1'); } catch(e) {}
+      const card = document.getElementById('event-promo-' + item.eventId);
+      if (card) card.remove();
+      setTimeout(function(){ closeModal('modal-event-done'); }, 300);
+    };
+  }
   openModal('modal-event-done');
 };
 
