@@ -3651,8 +3651,21 @@ function renderBoard(){
   const claimed = window._claimedAssign || new Set();
   const rewardLine = (cur && !cur.closed && Number(cur.reward)>0 && !claimed.has(cur.id))
     ? `<div style="font-size:13px;font-weight:800;color:var(--gold);margin-top:8px;">🎁 提出すると、${Number(cur.reward).toLocaleString()}枚もらえます（初回のみ・10文字以上）</div>` : '';
+  // まだ出していない人に：この感想文で、宝箱の何ピース目がはまるか
+  let pieceBanner = '';
+  if(cur && !cur.closed && cur.grantsPerk){
+    const plist = _assignments.filter(x=>x.grantsPerk && x.active!==false)
+      .sort((x,y)=>(x.createdAt?.seconds||0)-(y.createdAt?.seconds||0));
+    const pi = plist.findIndex(x=>x.id===cur.id);
+    const mineNow = _me ? (window._myPostsAll||[]).filter(p=>p.uid===_me.uid && p.type!=='intro') : [];
+    if(pi>=0 && pi<=1 && !mineNow.length){
+      pieceBanner = `<div style="margin-bottom:12px;padding:14px 16px;border-radius:16px;border:2px solid #ffd54f;background:linear-gradient(135deg,rgba(255,213,79,.22),rgba(255,179,0,.08));text-align:center;">
+        <div style="font-size:clamp(17px,4.6vw,21px);font-weight:900;color:#b8860b;line-height:1.5;">🧩 この感想文を提出すると<br>宝箱の<span style="font-size:1.35em;color:#e65100;">${pi+2}ピース目</span>がはまります！</div>
+        <div style="font-size:12px;color:var(--dim);margin-top:6px;line-height:1.6;">4つそろうと、最強集客ツールが使えるようになります。下の欄に書いて、提出しよう！</div></div>`;
+    }
+  }
   document.getElementById('board-notice').innerHTML = cur
-    ? `<div class="notice-box"><div class="notice-title">📌 ${escHtml(cur.title)}</div><div class="notice-body">${escHtml(cur.body||'')}</div>${rewardLine}${cur.closed ? '<div style="font-size:12px;color:#ff8a80;font-weight:700;margin-top:8px;">この課題の提出の受付は終了しました</div>' : ''}</div>` : '';
+    ? pieceBanner + `<div class="notice-box"><div class="notice-title">📌 ${escHtml(cur.title)}</div><div class="notice-body">${escHtml(cur.body||'')}</div>${rewardLine}${cur.closed ? '<div style="font-size:12px;color:#ff8a80;font-weight:700;margin-top:8px;">この課題の提出の受付は終了しました</div>' : ''}</div>` : '';
   document.getElementById('board-empty-note').innerHTML = (_boardFilter==='intro' && !_assignments.length)
     ? '<div style="font-size:12px;color:var(--dim);margin-bottom:14px;line-height:1.7;">📌 感想文は、セミナーが終わるごとに、ここに表示されます。</div>' : '';
   const dayWrap = document.getElementById('day-wrap'); if(dayWrap) dayWrap.style.display = cur ? '' : 'none';
