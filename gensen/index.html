@@ -1938,8 +1938,44 @@ async function loadToolCard(){
   }
   if(/test\.html$/.test(location.pathname) && /pzdemo/.test(location.search)) pzDemoBar(el, uid);
 }
+// みんなの進み具合：公開されている自己紹介・感想文を数えるだけ（新しく保存する項目は無い）
+async function pzLoadCrowd(){
+  const col = collection(db,'seminar_posts');
+  const as = await getDocs(query(collection(db,'seminar_assignments'), where('active','==',true)));
+  const perk = as.docs.map(d=>({id:d.id,...d.data()})).filter(a=>a.grantsPerk===true)
+    .sort((x,y)=>(x.createdAt?.seconds||0)-(y.createdAt?.seconds||0)).slice(0,2);
+  const snaps = await Promise.all([ getDocs(query(col, where('hidden','==',false), where('type','==','intro'), limit(500))) ]
+    .concat(perk.map(a=>getDocs(query(col, where('hidden','==',false), where('assignmentId','==',a.id), limit(500))))));
+  const cnt = {};
+  snaps.forEach((sn,i)=>{
+    const seen = new Set();
+    sn.forEach(d=>{ const p = d.data(); const u = p.uid; if(!u || seen.has(u)) return;
+      if(i>0 && p.type==='intro') return; seen.add(u); cnt[u] = (cnt[u]||0) + 1; });
+  });
+  const vals = Object.values(cnt);
+  return [1,2,3].slice(0, 1 + perk.length).map(k=>({ k, n: vals.filter(v=>v>=k).length }));
+}
+function pzCrowdHtml(rows){
+  if(!rows || !rows.length || !rows[0].n) return '';
+  return `<div class="pz-crowd" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(255,213,79,.08);border:1px solid rgba(255,213,79,.35);font-size:13px;line-height:1.9;">
+    <div style="font-weight:900;color:#ffd54f;margin-bottom:2px;">🧩 みんなの進み具合</div>
+    ${rows.map(r=>`<div style="display:flex;justify-content:space-between;"><span>${r.k}ピースそろえた仲間</span><b style="color:#fff;">${r.n.toLocaleString()}名</b></div>`).join('')}
+  </div>`;
+}
+function pzAddCrowd(el){
+  const card = el && el.querySelector('.pz-card'); if(!card || card.querySelector('.pz-crowd')) return;
+  if(window._pzCrowdRows) card.insertAdjacentHTML('beforeend', pzCrowdHtml(window._pzCrowdRows));
+}
 function pzRender(el, have, state, fresh, uid){
   el.innerHTML = pzHtml(have, state, state==='none' ? fresh : []);
+  if(state==='none'){
+    pzAddCrowd(el);
+    if(!window._pzCrowdRows && !window._pzCrowdLoading){
+      window._pzCrowdLoading = true;
+      pzLoadCrowd().then(r=>{ window._pzCrowdRows = r; pzAddCrowd(el); })
+        .catch(e=>console.error(e)).finally(()=>{ window._pzCrowdLoading = false; });
+    }
+  }
   const card = el.querySelector('.pz-card');
   if(state==='none'){
     fresh.forEach((i,k)=>pzClickSound(k));
