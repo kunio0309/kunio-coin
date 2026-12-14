@@ -240,6 +240,30 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
 /* ===== ガチャ ===== */
 .gacha-banner{position:relative;display:flex;align-items:center;width:100%;height:118px;margin:14px 0;padding:0 14px 0 108px;border:2px solid transparent;border-radius:18px;cursor:pointer;overflow:hidden;text-align:left;font-family:'Noto Sans JP',sans-serif;
   background:linear-gradient(120deg,#060a24,#0b1236 55%,#1a1200) padding-box,linear-gradient(120deg,#fff3c4,#ffb300 30%,#8a6512 60%,#ffd54f) border-box;box-shadow:0 8px 26px rgba(255,179,0,.25),inset 0 0 30px rgba(255,179,0,.12);animation:gbpulse 2.4s ease-in-out infinite}
+/* 二次会：トップの横長ボタン */
+.nj-wrap{margin:14px 0;}
+.nj-btn{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;padding:14px 14px 14px 12px;border-radius:16px;cursor:pointer;
+  background:linear-gradient(110deg,#ff6a00 0%,#ff3d2e 55%,#d81b60 100%);color:#fff;border:1px solid rgba(255,220,180,.55);
+  box-shadow:0 8px 24px rgba(255,90,40,.35),inset 0 1px 0 rgba(255,255,255,.35);animation:njglow 2.6s ease-in-out infinite;transition:transform .12s;}
+.nj-btn:active{transform:scale(.98);}
+.nj-btn::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.38) 50%,transparent 65%);
+  background-size:250% 100%;animation:qash 3.2s ease-in-out infinite;pointer-events:none;}
+.nj-ic{flex:0 0 50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:27px;
+  background:rgba(0,0,0,.22);box-shadow:inset 0 0 0 2px rgba(255,255,255,.35);}
+.nj-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
+.nj-kick{font-size:11px;font-weight:700;letter-spacing:1px;opacity:.92;}
+.nj-title{font-size:18px;font-weight:900;letter-spacing:.5px;line-height:1.25;text-shadow:0 1px 2px rgba(0,0,0,.25);}
+.nj-place{font-size:11px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.nj-pay{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 12px;border-radius:12px;
+  background:#fff;color:#d6331f;box-shadow:0 3px 10px rgba(0,0,0,.2);}
+.nj-pay b{font-size:18px;font-weight:900;line-height:1.1;}
+.nj-pay small{font-size:10px;font-weight:700;margin-top:2px;white-space:nowrap;}
+.nj-paid{background:linear-gradient(110deg,#1b5e20,#2e7d32 60%,#388e3c);border-color:rgba(105,240,174,.6);box-shadow:0 6px 18px rgba(76,175,80,.3);animation:none;}
+.nj-paid::after{display:none;}
+.nj-paid .nj-pay{color:#2e7d32;}
+.nj-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;padding:0 4px;font-size:11px;color:var(--dim);}
+.nj-link{color:#ffb74d;font-weight:700;text-decoration:none;white-space:nowrap;}
+@keyframes njglow{0%,100%{box-shadow:0 8px 24px rgba(255,90,40,.3),inset 0 1px 0 rgba(255,255,255,.35)}50%{box-shadow:0 8px 34px rgba(255,90,40,.6),inset 0 1px 0 rgba(255,255,255,.35)}}
 @keyframes gbpulse{0%,100%{box-shadow:0 8px 26px rgba(255,179,0,.22),inset 0 0 30px rgba(255,179,0,.1)}50%{box-shadow:0 8px 34px rgba(255,179,0,.5),inset 0 0 40px rgba(255,179,0,.22)}}
 .gacha-banner:active{transform:scale(.98)}
 .gb-light{position:absolute;left:-40px;top:-60px;width:220px;height:240px;background:radial-gradient(circle,rgba(255,213,79,.45),transparent 65%);pointer-events:none}
@@ -544,8 +568,8 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
     <!-- 購入済みZOOMバナー -->
     <div id="zoom-access-banner" style="display:none;margin:12px 0;"></div>
 
-    <!-- 二次会告知カード（未払い表示） -->
-    <div id="event-promo-nijikai-1116" style="margin:12px 0;"></div>
+    <!-- 二次会告知カード（イベントごとに中に作る） -->
+    <div id="event-promo-area"></div>
 
     <!-- 購入済みイベントバナー -->
     <div id="event-access-banner" style="display:none;margin:12px 0;"></div>
@@ -763,7 +787,7 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
     <div class="admin-card" id="admin-pending-jobs">
       <div style="text-align:center;color:var(--dim);font-size:12px;padding:8px;">読み込み中...</div>
     </div>
-    <div class="section-title">● 11/16 二次会 参加者</div>
+    <div class="section-title" id="admin-event-title">● 二次会 参加者</div>
     <div class="admin-card" id="admin-event-nijikai">
       <div style="text-align:center;color:var(--dim);font-size:12px;padding:8px;">読み込み中...</div>
     </div>
@@ -989,20 +1013,20 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
   </div>
 </div>
 
-<!-- モーダル: 11/16二次会参加確定 -->
-<div class="modal-overlay" id="modal-event-nijikai-1116" onclick="closeModal('modal-event-nijikai-1116',event)">
+<!-- モーダル: 二次会のお支払い完了（中身はイベントごとに入れる） -->
+<div class="modal-overlay" id="modal-event-done" onclick="closeModal('modal-event-done',event)">
   <div class="modal">
-    <button class="modal-close" onclick="closeModal('modal-event-nijikai-1116')">✕</button>
+    <button class="modal-close" onclick="closeModal('modal-event-done')">✕</button>
     <div class="modal-title">🍻 二次会のお支払い完了</div>
     <div style="background:var(--d3);border-radius:12px;padding:16px;margin-bottom:12px;text-align:center;">
-      <div style="font-size:14px;font-weight:700;color:#fff;margin-bottom:10px;">お支払いありがとうございます。<br>完了報告をお願いします。</div>
-      <div style="font-size:12px;color:var(--dim);margin-bottom:14px;">🗓 2026年11月16日（日）二次会</div>
-      <a id="event-nijikai-band-link" href="https://band.us/band/97842858/post/889"
+      <div style="font-size:14px;font-weight:700;color:#fff;margin-bottom:10px;">お支払いありがとうございます。<br>BANDで完了報告をお願いします。</div>
+      <div id="event-done-date" style="font-size:12px;color:var(--dim);margin-bottom:14px;"></div>
+      <a id="event-done-band" href="https://band.us/band/97842858/post" target="_blank" rel="noopener"
         style="display:block;background:linear-gradient(135deg,#4caf50,#388e3c);color:#fff;text-align:center;padding:12px;border-radius:10px;font-size:14px;font-weight:700;text-decoration:none;cursor:pointer;">
         📢 BANDで完了報告する
       </a>
     </div>
-    <button class="btn-secondary" onclick="closeModal('modal-event-nijikai-1116')">閉じる</button>
+    <button class="btn-secondary" onclick="closeModal('modal-event-done')">閉じる</button>
   </div>
 </div>
 
@@ -1874,7 +1898,7 @@ function renderUseMenu() {
   if (kondanCard) kondanCard.style.display = (rankKey === 'gold') ? 'flex' : 'none';
   // 安い順に並べる（要相談＝価格なしは一番下）
   // 見せるかどうかは、管理画面のスイッチ（ON/OFF）だけで決まる
-  const sortedItems = USE_ITEMS.filter(item => (!item.rankOnly || item.rankOnly === rankKey) && !_disabledServices.has(item.id)).slice().sort(function(a, b) {
+  const sortedItems = USE_ITEMS.filter(item => (!item.rankOnly || item.rankOnly === rankKey) && !_disabledServices.has(item.id) && !(item.type === 'event' && new Date(item.eventExpiry + 'T23:59:59+09:00') < new Date())).slice().sort(function(a, b) {
     const pa = a.prices ? a.prices[rankKey] : undefined;
     const pb = b.prices ? b.prices[rankKey] : undefined;
     if (pa === undefined && pb === undefined) return 0;
@@ -2320,7 +2344,7 @@ async function doEventUse(item) {
       playMinusSound();
       if (window._loadUser) await window._loadUser(uid);
       updateEventBanner(item);
-      openModal('modal-event-' + item.eventId);
+      openEventDone(item.id);
     } else {
       // 支払い済み：完了モーダルではなく「済み」メッセージを表示
       const overlay = document.createElement('div');
@@ -2339,65 +2363,67 @@ async function doEventUse(item) {
   }
 }
 
-function updateEventBanner(item) {
-  const banner = document.getElementById('event-access-banner');
-  if (!banner) return;
-  banner.style.display = 'block';
-  banner.innerHTML = '<div style="background:linear-gradient(135deg,#2a1a0d,#1a1a0a);border:1px solid #ff9800;border-radius:14px;padding:14px 16px;">'
-    + '<div style="font-size:11px;letter-spacing:2px;color:#ff9800;margin-bottom:6px;">● 参加受付済み</div>'
-    + '<div style="font-size:13px;font-weight:700;margin-bottom:4px;">' + item.icon + ' ' + item.name + '</div>'
-    + '<div style="font-size:12px;color:var(--dim);margin-bottom:10px;">2026年11月16日（日）</div>'
-    + '<button onclick="openModal(\'modal-event-' + item.eventId + '\')" style="width:100%;padding:10px;border-radius:10px;border:none;background:#ff9800;color:#fff;font-weight:700;font-size:13px;cursor:pointer;font-family:\'Noto Sans JP\',sans-serif;">📢 完了報告はこちら</button>'
-    + '</div>';
+// ━━ 二次会：トップの横長ボタン ━━
+function eventDateLabel(item) { return item.dateLabel || item.name.replace(/参加費$/, ''); }
+function eventPromoEl(item) {
+  const area = document.getElementById('event-promo-area');
+  let el = document.getElementById('event-promo-' + item.eventId);
+  if (!el && area) { el = document.createElement('div'); el.id = 'event-promo-' + item.eventId; el.className = 'nj-wrap'; area.appendChild(el); }
+  return el;
 }
+function escHtml(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function renderEventCard(item, paid, ptsPaid) {
+  const el = eventPromoEl(item);
+  if (!el) return;
+  const rankKey = getMyRank();
+  const pts = paid && ptsPaid != null ? ptsPaid : item.prices[rankKey];
+  const ptsLabel = Number(pts).toLocaleString() + '枚';
+  const place = item.place ? '<span class="nj-place">📍 ' + escHtml(item.place) + '</span>' : '';
+  const shop = item.placeUrl ? '<a class="nj-link" href="' + escHtml(item.placeUrl) + '" target="_blank" rel="noopener">お店を見る ›</a>' : '';
+  if (paid) {
+    el.innerHTML = '<div class="nj-btn nj-paid" onclick="openEventDone(\'' + item.id + '\')">'
+      + '<span class="nj-ic">✅</span>'
+      + '<span class="nj-txt"><span class="nj-kick">二次会 参加費 お支払い済み</span><span class="nj-title">' + escHtml(eventDateLabel(item)) + '</span>' + place + '</span>'
+      + '<span class="nj-pay"><b>' + ptsLabel + '</b><small>完了報告 ›</small></span>'
+      + '</div>'
+      + '<div class="nj-foot"><span>二重払いにはなりません</span>' + shop + '</div>';
+  } else {
+    const other = rankKey === 'bronze' ? '<span>※ゼロコスト・リサイクラーズ・リサイクラーズは ' + Number(item.prices.gold).toLocaleString() + '枚</span>' : '<span>KUNIOにコインで支払えます</span>';
+    el.innerHTML = '<div class="nj-btn" role="button" onclick="startEventPayment(\'' + item.id + '\')">'
+      + '<span class="nj-ic">🍻</span>'
+      + '<span class="nj-txt"><span class="nj-kick">二次会 参加費を払う</span><span class="nj-title">' + escHtml(eventDateLabel(item)) + '</span>' + place + '</span>'
+      + '<span class="nj-pay"><b>' + ptsLabel + '</b><small>コインで払う ›</small></span>'
+      + '</div>'
+      + '<div class="nj-foot">' + other + shop + '</div>';
+  }
+  el.style.display = 'block';
+}
+// 払った直後に呼ばれる（カードを「お支払い済み」に変える）
+function updateEventBanner(item) { renderEventCard(item, true); }
+window.openEventDone = function(itemId) {
+  const item = USE_ITEMS.find(i => i.id === itemId);
+  if (!item) return;
+  const d = document.getElementById('event-done-date');
+  if (d) d.textContent = '🗓 ' + eventDateLabel(item) + (item.place ? '　' + item.place : '');
+  const a = document.getElementById('event-done-band');
+  if (a) a.href = item.bandUrl || 'https://band.us/band/97842858/post';
+  openModal('modal-event-done');
+};
 
 async function checkEventAccessOnLoad(uid) {
-  const rankKey = getMyRank();
   const eventItems = USE_ITEMS.filter(i => i.type === 'event');
   for (const item of eventItems) {
     try {
-      const promoEl = document.getElementById('event-promo-' + item.eventId);
-      const accessDocId = item.eventId + '_' + uid;
-      const snap = await getDoc(doc(db, 'event_access', accessDocId));
-      const now = new Date();
       const eventExpiry = new Date(item.eventExpiry + 'T23:59:59+09:00');
-      if (eventExpiry < now) {
-        if (promoEl) promoEl.style.display = 'none';
+      const off = typeof _disabledServices !== 'undefined' && _disabledServices.has(item.id);
+      if (eventExpiry < new Date() || off) {
+        const old = document.getElementById('event-promo-' + item.eventId);
+        if (old) old.remove();
         continue;
       }
-      if (snap.exists()) {
-        const expiry = snap.data().expiresAt;
-        const expiryDate = expiry && expiry.toDate ? expiry.toDate() : new Date(expiry);
-        if (expiryDate > now) {
-          if (promoEl) {
-            const pts = item.prices[rankKey];
-            const ptsLabel = pts.toLocaleString() + '枚';
-            promoEl.innerHTML = '<div style="background:linear-gradient(135deg,#0d1a0d,#0a1a0a);border:2px solid #4caf50;border-radius:14px;padding:16px;">'
-              + '<div style="font-size:11px;letter-spacing:2px;color:#4caf50;margin-bottom:6px;">✅ 参加受付済み</div>'
-              + '<div style="font-size:15px;font-weight:700;margin-bottom:4px;">🍻 11/16（日）二次会</div>'
-              + '<div style="font-size:12px;color:var(--dim);margin-bottom:10px;">参加費: <span style="color:#fff;font-weight:700;">' + ptsLabel + '</span> 支払い済み</div>'
-              + '<button disabled style="width:100%;padding:12px;border-radius:10px;border:none;background:#2a3a2a;color:#4caf50;font-weight:700;font-size:14px;cursor:not-allowed;font-family:\'Noto Sans JP\',sans-serif;">✅ 参加登録済み</button>'
-              + '<div style="font-size:11px;color:var(--dim);text-align:center;margin-top:8px;">参加費は支払い済みです</div>'
-              + '</div>';
-            promoEl.style.display = 'block';
-          }
-          updateEventBanner(item);
-          continue;
-        }
-      }
-      // 未払い：告知カードを表示
-      if (promoEl) {
-        const pts = item.prices[rankKey];
-        const ptsLabel = pts.toLocaleString() + '枚';
-        promoEl.innerHTML = '<div style="background:linear-gradient(135deg,#2a1a0d,#1a0d00);border:2px solid #ff9800;border-radius:14px;padding:16px;">'
-          + '<div style="font-size:11px;letter-spacing:2px;color:#ff9800;margin-bottom:6px;">📅 イベント開催</div>'
-          + '<div style="font-size:15px;font-weight:700;margin-bottom:4px;">🍻 11/16（日）二次会</div>'
-          + '<div style="font-size:12px;color:var(--dim);margin-bottom:10px;">参加費: <span style="color:#fff;font-weight:700;">' + ptsLabel + '</span>' + (rankKey === 'bronze' ? ' <span style="color:#ff9800;">※ゼロコスト・リサイクラーズ・リサイクラーズは2,200枚</span>' : '') + '</div>'
-          + '<button onclick="startEventPayment(\'' + item.id + '\')" '
-          + 'style="width:100%;padding:12px;border-radius:10px;border:none;background:#ff9800;color:#fff;font-weight:700;font-size:14px;cursor:pointer;font-family:\'Noto Sans JP\',sans-serif;">🍻 コインで参加する</button>'
-          + '</div>';
-        promoEl.style.display = 'block';
-      }
+      const snap = await getDoc(doc(db, 'event_access', item.eventId + '_' + uid));
+      if (snap.exists()) renderEventCard(item, true, snap.data().ptsSpent);
+      else renderEventCard(item, false);
     } catch(e) {}
   }
 }
@@ -3149,7 +3175,13 @@ async function loadEventAttendees() {
   const el = document.getElementById('admin-event-nijikai');
   if (!el) return;
   try {
-    const snap = await getDocs(query(collection(db, 'event_access'), where('eventId', '==', 'nijikai-1116')));
+    // いちばん新しい二次会（items.js の最後の event）の参加者を出す
+    const evs = USE_ITEMS.filter(i => i.type === 'event');
+    const ev = evs[evs.length - 1];
+    if (!ev) { el.innerHTML = ''; return; }
+    const tt = document.getElementById('admin-event-title');
+    if (tt) tt.textContent = '● ' + eventDateLabel(ev) + ' 二次会 参加者';
+    const snap = await getDocs(query(collection(db, 'event_access'), where('eventId', '==', ev.eventId)));
     if (snap.empty) { el.innerHTML = '<div style="text-align:center;color:var(--dim);font-size:12px;padding:8px;">まだ参加者はいません</div>'; return; }
     // UID → 名前を取得
     const rows = await Promise.all(snap.docs.map(async d => {
