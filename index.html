@@ -210,6 +210,7 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
   background:var(--d3);color:var(--dim);cursor:pointer;font-family:'Noto Sans JP',sans-serif;font-size:12px;}
 .count-btn.selected{border-color:rgba(105,240,174,.4);background:rgba(105,240,174,.1);color:var(--gb);font-weight:700;}
 
+#coin-notif-area:empty{display:none}
 /* ランキング */
 .rk-tabs{display:flex;gap:6px;margin:4px 0 14px;padding:4px;border-radius:14px;background:var(--d3);border:1px solid var(--border)}
 .rk-tabs button{flex:1;padding:11px 4px;border-radius:10px;border:none;background:transparent;color:var(--dim);font-size:13.5px;font-weight:900;cursor:pointer;font-family:inherit}
@@ -555,7 +556,9 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
 
   <!-- ホーム -->
   <div class="screen active" id="screen-home">
-    <!-- 二次会告知カード（トップの一番上・イベントごとに中に作る） -->
+    <!-- コイン受取通知エリア（いちばん大事なお知らせなので、トップの一番上。何もないときは消える） -->
+    <div id="coin-notif-area" style="margin:0 0 12px;"></div>
+    <!-- 二次会告知カード（イベントごとに中に作る） -->
     <div id="event-promo-area"></div>
     <div class="coin-hero">
       <div class="coin-hero-img" id="hero-coin"></div>
@@ -617,8 +620,6 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
     </div>
 
 
-    <!-- コイン受取通知エリア -->
-    <div id="coin-notif-area" style="margin:12px 0;"></div>
 
     <!-- 購入済みZOOMバナー -->
     <div id="zoom-access-banner" style="display:none;margin:12px 0;"></div>
@@ -1792,6 +1793,30 @@ window.doGrantMulti = async function() {
 
   if (!pts || pts < 1) { showToast('⚠️ コインの枚数を入力してください（配布枚数の欄）'); return; }
   if (checked.length === 0) { showToast('⚠️ メンバーを選んでください'); return; }
+
+  // 配る前に「だれに・何枚」を確認する（押しまちがいで配らないように）
+  const names = Array.prototype.map.call(checked, c => { const sp = c.parentNode.querySelector('span'); return sp ? sp.textContent : '—'; });
+  const esc = t => String(t).replace(/[&<>"']/g, ch => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[ch]));
+  const ok = await new Promise(resolve => {
+    const ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:20px;';
+    ov.innerHTML = '<div style="background:linear-gradient(135deg,#1a1a0d,#0d0d00);border:2px solid #ff9800;border-radius:16px;padding:24px 20px;max-width:340px;width:100%;text-align:center;color:#fff;">'
+      + '<div style="font-size:34px;">🪙</div><div style="font-size:16px;font-weight:900;margin:6px 0 12px;">このとおりに配布しますか？</div>'
+      + '<div style="background:rgba(255,152,0,.08);border:1px solid rgba(255,152,0,.3);border-radius:10px;padding:12px;text-align:left;font-size:13px;line-height:1.8;margin-bottom:14px;">'
+      + '<div style="display:flex;justify-content:space-between;"><span style="color:#aaa;">1人あたり</span><b style="color:#ff9800;">' + pts.toLocaleString() + '枚</b></div>'
+      + '<div style="display:flex;justify-content:space-between;"><span style="color:#aaa;">人数</span><b>' + names.length + '名</b></div>'
+      + '<div style="display:flex;justify-content:space-between;border-top:1px solid rgba(255,255,255,.1);margin-top:4px;padding-top:4px;"><span style="color:#aaa;">合計</span><b style="color:#ff9800;">' + (pts * names.length).toLocaleString() + '枚</b></div>'
+      + '<div style="color:#aaa;margin-top:6px;">メモ：' + esc(memo) + '</div>'
+      + '<div style="max-height:120px;overflow:auto;margin-top:6px;color:#ddd;">' + names.map(esc).join('、') + '</div></div>'
+      + '<button class="_g-ok" style="width:100%;padding:13px;border-radius:10px;border:none;background:linear-gradient(135deg,#ffd54f,#ff9800);color:#2a1d00;font-weight:900;font-size:15px;cursor:pointer;">🪙 配布する</button>'
+      + '<button class="_g-no" style="margin-top:8px;width:100%;padding:11px;border-radius:10px;border:1px solid #555;background:transparent;color:#aaa;font-weight:700;font-size:14px;cursor:pointer;">やめる</button></div>';
+    const done = v => { ov.remove(); resolve(v); };
+    ov.querySelector('._g-ok').onclick = () => done(true);
+    ov.querySelector('._g-no').onclick = () => done(false);
+    ov.addEventListener('click', e => { if (e.target === ov) done(false); });
+    document.body.appendChild(ov);
+  });
+  if (!ok) return;
 
   const btn = document.querySelector('#screen-admin .btn-primary:last-of-type');
   btn.textContent = '配布中...'; btn.disabled = true;
