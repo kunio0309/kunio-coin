@@ -508,6 +508,11 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
 </head>
 <body>
 
+<script>
+/* ===== アプリの版（直すたびに必ず変える。画面の上に小さく出る） ===== */
+const APP_VERSION = "版 12/16-B";
+document.addEventListener("DOMContentLoaded", ()=>document.querySelectorAll(".app-ver").forEach(e=>e.textContent=APP_VERSION));
+</script>
 <!-- ローディング -->
 <div id="loading">
   <div class="loading-coin" id="loading-coin"></div>
@@ -538,7 +543,7 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
       <button class="btn-secondary" onclick="doPasswordReset()" style="margin-top:8px;">リセット用メールを送る</button>
     </div>
     <div style="text-align:center;margin-top:14px;font-size:11px;color:var(--dim);">アカウントはKUNIOから発行されます</div>
-    <div style="text-align:center;margin-top:10px;font-size:10px;color:var(--dim);opacity:.6;">版 11/29-A</div>
+    <div class="app-ver" style="text-align:center;margin-top:10px;font-size:10px;color:var(--dim);opacity:.6;"></div>
   </div>
 </div>
 
@@ -546,7 +551,7 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
 <header class="header" id="main-header" style="display:none;cursor:pointer;" onclick="goHome()">
   <div class="header-logo">
     <div class="coin-mini" id="header-coin"></div>
-    KUNIO-COIN
+    KUNIO-COIN<span class="app-ver" style="font-family:sans-serif;font-size:9px;letter-spacing:0;color:var(--dim);opacity:.7;margin-left:2px;align-self:flex-end;margin-bottom:4px"></span>
   </div>
   <div class="user-badge" id="user-badge">— / <span>—</span></div>
 </header>
