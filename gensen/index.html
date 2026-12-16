@@ -2041,25 +2041,41 @@ async function loadToolGifts(){
   try{ const j = await toolApi({ act:'list' }); window._toolGifts = j.ok ? (j.gifts || {}) : null; }
   catch(e){ window._toolGifts = null; console.error(e); }
 }
-// 管理者：特典の条件（自己紹介を出した ＋ KUNIOが👍か🔥を付けた課題が、別々の課題で2つ）
+// 管理者：特典の条件（参加者の画面と同じ「4つのピース」：1自己紹介／2・3ピースにした課題を2つ出した／4「最後の感想文」の合言葉）
+// 自己紹介をKUNIOが非表示にした人は、4つそろっても「条件クリア」にしない
 window._toolProgress = null;
 async function loadToolProgress(){
   try{
-    const ps = await getDocs(collection(db,'seminar_posts'));
+    const [ps, as, hs] = await Promise.all([
+      getDocs(collection(db,'seminar_posts')),
+      getDocs(query(collection(db,'seminar_assignments'), where('active','==',true))),
+      getDocs(query(collection(db,'seminar_coin_history'), where('type','==','code')))
+    ]);
+    const perk = as.docs.map(d=>({id:d.id,...d.data()})).filter(a=>a.grantsPerk===true)
+      .sort((x,y)=>(x.createdAt?.seconds||0)-(y.createdAt?.seconds||0));
+    const last = new Set();
+    hs.forEach(d=>{ const h=d.data(); if(h.uid && String(h.comment||'').trim()===PZ_LAST_LABEL) last.add(h.uid); });
     const pr = {};
     ps.forEach(d=>{
       const p = d.data(); const u = p.uid; if(!u) return;
-      const x = pr[u] || (pr[u] = { intro:false, ok:new Set() });
-      if(d.id === 'intro_'+u || p.type === 'intro'){ if(p.hidden !== true) x.intro = true; }
-      else if(p.assignmentId && (p.reaction === 'like' || p.reaction === 'super')) x.ok.add(p.assignmentId);
+      const x = pr[u] || (pr[u] = { intro:false, hidden:false, done:new Set() });
+      if(d.id === 'intro_'+u || p.type === 'intro'){ x.intro = true; if(p.hidden === true) x.hidden = true; }
+      else if(p.assignmentId){ x.done.add(p.assignmentId); }
     });
+    Object.keys(pr).forEach(u=>{
+      const x = pr[u];
+      x.have = [x.intro, !!(perk[0] && x.done.has(perk[0].id)), !!(perk[1] && x.done.has(perk[1].id)), last.has(u)];
+    });
+    last.forEach(u=>{ if(!pr[u]) pr[u] = { intro:false, hidden:false, done:new Set(), have:[false,false,false,true] }; });
     window._toolProgress = pr;
   }catch(e){ window._toolProgress = null; console.error(e); }
 }
 function toolProgressOf(uid){
   const x = (window._toolProgress || {})[uid];
-  const intro = !!(x && x.intro), n = x ? x.ok.size : 0;
-  return { intro, n, done: intro && n >= 2 };
+  const have = x ? x.have : [false,false,false,false];
+  const n = have.filter(Boolean).length;
+  const blocked = !!(x && x.hidden);
+  return { have, n, blocked, done: n >= 4 && !blocked };
 }
 function toolGiftBtn(uid, name){
   const g = window._toolGifts;
@@ -2071,7 +2087,7 @@ function toolGiftBtn(uid, name){
   // まだ渡していない人：条件の進み具合を出す。そろった人だけボタンを目立たせる
   const pg = toolProgressOf(uid);
   const line = window._toolProgress === null ? '' :
-    `<span style="font-size:11px;color:${pg.done?'var(--gold)':'var(--dim)'};font-weight:700;white-space:nowrap;">自己紹介${pg.intro?'✅':'－'}　課題${Math.min(pg.n,2)}/2${pg.n>=2?'✅':''}</span>`;
+    `<span style="font-size:11px;color:${pg.done?'var(--gold)':'var(--dim)'};font-weight:700;white-space:nowrap;">ピース ${pg.n}/4${pg.done?'✅':''}${pg.blocked&&pg.n>=4?'（自己紹介が非表示のため対象外）':''}</span>`;
   const look = pg.done
     ? 'background:linear-gradient(135deg,#ffe082,#ffc107);border:1px solid #c9a23f;color:#3a2a00;box-shadow:0 0 10px rgba(255,193,7,.45);'
     : 'background:transparent;border:1px dashed rgba(105,240,174,.3);color:var(--dim);opacity:.75;';
