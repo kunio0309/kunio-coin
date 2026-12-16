@@ -441,6 +441,11 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
 .gtk.done .gtk-t,.gtk.done .gtk-s{animation:gpop .4s both}
 .glt-tap{position:absolute;bottom:40px;left:0;right:0;text-align:center;color:#bbb;font-size:13px;opacity:0;transition:opacity .4s}
 .glt.done .glt-tap{opacity:1}
+.glt-give{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);width:min(340px,88vw);background:rgba(20,32,26,.95);border:2px solid #ffd54f;border-radius:14px;padding:12px 14px;color:#fff;font-size:12.5px;line-height:1.7;text-align:left;opacity:0;pointer-events:none;transition:opacity .4s;z-index:3;cursor:default}
+.glt.done .glt-give{opacity:1;pointer-events:auto}
+.glt.has-give .glt-stage{margin-bottom:130px}
+.glt-give b{color:#ffd54f}
+.glt-give button{display:block;width:100%;margin-top:8px;padding:11px;border:none;border-radius:10px;background:linear-gradient(135deg,#ffe082,#ffb300);color:#3a2e00;font-weight:900;font-size:14px;cursor:pointer;font-family:'Noto Sans JP',sans-serif}
 .gres{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:14px}
 .gres div{border-radius:12px;padding:12px 6px;text-align:center;font-weight:900;font-size:13px;background:var(--d3);color:var(--dim);border:1px solid var(--border);animation:gpop .35s both}
 .gres div.win{background:linear-gradient(135deg,#ffe082,#ffb300);color:#3a2e00;border:none}
@@ -2640,6 +2645,26 @@ function gachaLetter(kind, count) {
     ov.querySelector('.glt-cnt').textContent = kind === 'sankaken' ? '※ 会費は自腹となります' : (count > 1 ? '× ' + count + '枚' : '');
     ov.querySelector('.glt-name').textContent = ((window._userData || {}).name || '') + ' 様';
     ov.querySelector('.glt-foot').textContent = kind === 'sankaken' ? 'ほかのメンバーにゆずることもできます' : kind === 'benkyo' ? 'マイページの「使う」を押すと、KUNIOから参加URLが届きます。ほかのメンバーにゆずることもできます' : LETTER_SHOW.includes(kind) ? 'マイページの「持っている券」の「使う」を押して、KUNIOに見せてください' : '「コインを使う」で申し込むときに使えます';
+    // コンサル生（ゼロコストリサイクラーズ）は、勉強会・懇親会にもともと参加できるので、プレゼントをすすめる
+    if ((kind === 'benkyo' || kind === 'sankaken') && getMyRank() === 'gold') {
+      const gv = document.createElement('div'); gv.className = 'glt-give';
+      gv.innerHTML = '<div>コンサル生のあなたは、もともと<b></b>できます。<br>この券は、仲の良いメンバーやお世話になった人、オンライン生や卒業生に<b>プレゼントするのがおすすめ</b>です。</div><button type="button">🎁 だれかにゆずる</button>';
+      gv.querySelector('b').textContent = kind === 'benkyo' ? '勉強会に無料で参加' : '懇親会に参加';
+      gv.onclick = e => e.stopPropagation();
+      gv.querySelector('button').onclick = async e => {
+        e.stopPropagation();
+        let c = null;
+        try {
+          const snap = await getDocs(query(collection(db, 'user_coupons'), where('uid', '==', window._uid)));
+          const d = snap.docs.find(x => !x.data().used && x.data().kind === kind);
+          if (d) c = { id: d.id, ...d.data() };
+        } catch(err) {}
+        if (!c) { showToast('⚠️ 券が見つかりませんでした。マイページの「持っている券」からゆずってください'); return; }
+        ov.remove(); done();
+        giveCouponTo(c);
+      };
+      ov.appendChild(gv); ov.classList.add('has-give');
+    }
     document.body.appendChild(ov);
     const snd = k => { if (window.playGachaSound) window.playGachaSound(k); };
     const steps = [[30, () => { ov.classList.add('show'); snd('kiran'); }], [450, () => ov.classList.add('fly')], [1500, () => { ov.classList.add('seal'); snd('kiran'); }],
@@ -2944,7 +2969,7 @@ async function giveCouponTo(c) {
   try { const snap = await getDocs(collection(db, 'users')); users = snap.docs.filter(d => d.id !== window._uid && !d.data().isAdmin).map(d => ({ id: d.id, name: d.data().name || 'メンバー' })).sort((a, b) => a.name.localeCompare(b.name, 'ja')); }
   catch(e) { showToast('⚠️ メンバーを読み込めませんでした'); return; }
   const ov = document.createElement('div');
-  ov.style.cssText = 'position:fixed;inset:0;z-index:2100;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:20px;';
+  ov.style.cssText = 'position:fixed;inset:0;z-index:2300;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:20px;';
   ov.innerHTML = '<div style="background:#14201a;border:2px solid #ffd54f;border-radius:16px;padding:22px 18px;max-width:360px;width:100%;color:#fff;">'
     + '<div class="gt1" style="font-size:16px;font-weight:900;margin-bottom:6px;"></div>'
     + '<div class="gt2" style="font-size:12px;color:#ccc;margin-bottom:12px;line-height:1.6;"></div>'
