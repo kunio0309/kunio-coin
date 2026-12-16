@@ -510,8 +510,31 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
 
 <script>
 /* ===== アプリの版（直すたびに必ず変える。画面の上に小さく出る） ===== */
-const APP_VERSION = "版 12/16-B";
+const APP_VERSION = "版 12/16-D";
 document.addEventListener("DOMContentLoaded", ()=>document.querySelectorAll(".app-ver").forEach(e=>e.textContent=APP_VERSION));
+/* 新しい版が出ていないか、開いたとき・戻ってきたとき・10分ごとに確かめる。あれば上に「タップで更新」を出す（勝手には切り替えない） */
+(function(){
+  let busy=false, last=0;
+  async function checkNew(){
+    if(busy || Date.now()-last < 60000) return; busy=true; last=Date.now();
+    try{
+      const r = await fetch(location.pathname + "?v=" + Date.now(), {cache:"no-store"});
+      const t = await r.text(); const m = t.match(/const APP_VERSION = "([^"]+)"/);
+      if(m && m[1] !== APP_VERSION) showNew(m[1]);
+    }catch(e){} busy=false;
+  }
+  function showNew(v){
+    if(document.getElementById("new-ver-bar")) return;
+    const b=document.createElement("div"); b.id="new-ver-bar";
+    b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 8px);z-index:99999;background:#facc15;color:#1a1300;font-weight:800;font-size:14px;padding:10px 16px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.45);cursor:pointer;white-space:nowrap";
+    b.textContent="🆕 新しい版があります（タップで更新）";
+    b.onclick=()=>{ const u=new URL(location.href); u.searchParams.set("v", Date.now()); location.replace(u.toString()); };
+    document.body.appendChild(b);
+  }
+  document.addEventListener("DOMContentLoaded", ()=>setTimeout(checkNew, 3000));
+  document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible") checkNew(); });
+  setInterval(checkNew, 10*60*1000);
+})();
 </script>
 <!-- ローディング -->
 <div id="loading">
@@ -603,7 +626,7 @@ document.addEventListener("DOMContentLoaded", ()=>document.querySelectorAll(".ap
       </button>
     </div>
     <!-- 業種検索ツール（WordPressにあるツールへのリンク。KUNIO-COINにはコピーしない。トップの4つのボタンより上） -->
-    <a class="gk-banner" id="gk-banner" href="https://masterkunio.recyclekk.net/wp-content/uploads/2026/12/gyoshu_kensaku_v28-1.html?openExternalBrowser=1" target="_blank" rel="noopener" onclick="return gkTap(event)">
+    <a class="gk-banner" id="gk-banner" href="https://masterkunio.recyclekk.net/wp-content/uploads/2026/12/gyoshu_kensaku_v29.html?openExternalBrowser=1" target="_blank" rel="noopener" onclick="return gkTap(event)">
       <span class="gkb-glow"></span><span class="gkb-shine"></span>
       <img class="gkb-img" src="qa/ic_research.webp" alt="">
       <span class="gkb-tx"><span class="gkb-k">RESEARCH TOOL</span><span class="gkb-t">業種検索ツール</span><span class="gkb-s" id="gkb-sub">近くの業者を地図で探して<br>訪問・電話の記録とメモ</span></span>
@@ -614,7 +637,7 @@ document.addEventListener("DOMContentLoaded", ()=>document.querySelectorAll(".ap
       <div>業者の目の前（200m以内）で「訪問済み」「チラシ配布済み」を押すと、1件として数えられます。件数は「順位」の営業ランキングにも出ます。</div>
       <div class="gk-row"><span>👑 ゼロコストリサイクラーズ</span><b>10件ごとに1枚</b></div>
       <div class="gk-row"><span>🥈 リサイクラーズ</span><b>30件ごとに1枚</b></div>
-      <div class="gk-note">※ 卒業生は、ガチャ券の対象ではありません（営業ランキングには入ります）<br>※ 同じ業者は1回だけ。ガチャ券は1日1枚・月10枚まで（毎月1日にリセットされます）<br>※ ゼロコストリサイクラーズ・リサイクラーズは無料で使えます。卒業生は3,000枚で使えるようになります（1回払えばずっと使えます）</div>
+      <div class="gk-note">※ 卒業生は、ガチャ券の対象ではありません（営業ランキングには入ります）<br>※ 同じ業者は1回だけ。ガチャ券は1日1枚・月10枚まで（毎月1日にリセットされます）<br>※ ゼロコストリサイクラーズは無料で使えます。リサイクラーズは2,000枚、卒業生は5,000枚で使えるようになります（1回払えばずっと使えます）</div>
       <a class="gk-guide" href="https://masterkunio.recyclekk.net/wp-content/uploads/2026/12/gyoshu_kensaku_key_guide.html" target="_blank" rel="noopener">初めての方はこちら（使う前の設定・キーの作り方） ›</a>
     </div>
     <div class="quick-actions">
@@ -1951,7 +1974,7 @@ function buildCompareRow(item, rankKey) {
   if (!item.prices) return '';
   return '<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;">' +
     Object.keys(RANK_INFO).map(function(k) {
-      if (item.rankOnly && item.rankOnly !== k) return '';
+      if (!rankOk(item, k)) return '';
       if (item.prices[k] === undefined) return '';
       const info = RANK_INFO[k];
       const isMe = k === rankKey;
@@ -1994,7 +2017,7 @@ function renderUseMenu() {
   if (kondanCard) kondanCard.style.display = (rankKey === 'gold') ? 'flex' : 'none';
   // 安い順に並べる（要相談＝価格なしは一番下）
   // 見せるかどうかは、管理画面のスイッチ（ON/OFF）だけで決まる
-  const sortedItems = USE_ITEMS.filter(item => (!item.rankOnly || item.rankOnly === rankKey) && !_disabledServices.has(item.id) && !(item.type === 'event' && new Date(item.eventExpiry + 'T23:59:59+09:00') < new Date())).slice().sort(function(a, b) {
+  const sortedItems = USE_ITEMS.filter(item => rankOk(item, rankKey) && !_disabledServices.has(item.id) && !(item.type === 'event' && new Date(item.eventExpiry + 'T23:59:59+09:00') < new Date())).slice().sort(function(a, b) {
     const pa = a.prices ? a.prices[rankKey] : undefined;
     const pb = b.prices ? b.prices[rankKey] : undefined;
     if (pa === undefined && pb === undefined) return 0;
@@ -2005,7 +2028,7 @@ function renderUseMenu() {
   if (container) {
     container.innerHTML = '';
     sortedItems.forEach(item => {
-      if (item.rankOnly && item.rankOnly !== rankKey) return;
+      if (!rankOk(item, rankKey)) return;
       const myPts = item.prices ? item.prices[rankKey] : undefined;
       const costHtml = (myPts === undefined)
         ? '<div style="font-size:13px;font-weight:700;color:var(--gb);">要相談</div>'
@@ -2225,17 +2248,21 @@ async function doLpToolUse(item, couponId) {
   } catch(e) { showToast('⚠️ エラー: ' + e.message); }
 }
 
-// ━━ 業種検索ツール：ゼロコスト・リサイクラーズは無料、卒業生は3,000枚（1回払えばずっと）。使えるかはコイン係に聞く ━━
-const GYOSHU_URL = 'https://masterkunio.recyclekk.net/wp-content/uploads/2026/12/gyoshu_kensaku_v28-1.html?openExternalBrowser=1';
+// メニューを出すランク（"bronze" でも ["silver","bronze"] でもよい）
+function rankOk(item, k) { const r = item.rankOnly; return !r || (Array.isArray(r) ? r.includes(k) : r === k); }
+window.rankOk = rankOk;
+// ━━ 業種検索ツール：ゼロコストリサイクラーズは無料、リサイクラーズ2,000枚・卒業生5,000枚（1回払えばずっと）。値段は items.js。使えるかはコイン係に聞く ━━
+function gkPrice() { const it = USE_ITEMS.find(i => i.type === 'tool-access'); return it ? (it.prices[getMyRank()] || 0) : 0; }
+const GYOSHU_URL = 'https://masterkunio.recyclekk.net/wp-content/uploads/2026/12/gyoshu_kensaku_v29.html?openExternalBrowser=1';
 function gkPaint() {
   const sub = document.getElementById('gkb-sub'), go = document.getElementById('gkb-go');
   if (!sub || !go) return;
-  if (window._gyoshuCan === false) { sub.innerHTML = '卒業生は3,000枚で<br>使えるようになります'; go.textContent = '使う ›'; }
+  if (window._gyoshuCan === false) { sub.innerHTML = gkPrice().toLocaleString() + '枚で<br>使えるようになります（1回だけ）'; go.textContent = '使う ›'; }
   else { sub.innerHTML = '近くの業者を地図で探して<br>訪問・電話の記録とメモ'; go.textContent = '開く ›'; }
 }
 async function checkGyoshuOnLoad() {
   const u = window._userData || {};
-  if (u.isAdmin || getMyRank() !== 'bronze') { window._gyoshuCan = true; gkPaint(); return; }
+  if (u.isAdmin || getMyRank() === 'gold') { window._gyoshuCan = true; gkPaint(); return; }
   try { const r = await coinApi('gyoshu', { mode: 'status' }); window._gyoshuCan = !!r.can; } catch(e) { window._gyoshuCan = undefined; }
   gkPaint();
   const mu = document.getElementById('modal-use'); if (window.renderUseMenu && !(mu && mu.classList.contains('open'))) window.renderUseMenu();
@@ -2259,7 +2286,7 @@ window.gkTap = function(e) {
 async function gkBuy() {
   const item = USE_ITEMS.find(i => i.type === 'tool-access');
   if (!item) { showToast('⚠️ いまは購入できません'); return; }
-  let pts = item.prices.bronze;
+  let pts = item.prices[getMyRank()] || 0;
   const cp = await chooseCoupon(['tool50', 'tool100'], pts, item.name);
   if (cp === false) return;
   if (cp) pts = cp.kind === 'tool100' ? 0 : Math.floor(pts / 2);
@@ -2344,7 +2371,7 @@ window.tapLpBanner = async function() {
     }
   } catch(e) {}
   const rankKey = getMyRank();
-  const idx = USE_ITEMS.findIndex(i => i.type === 'lp-tool' && (!i.rankOnly || i.rankOnly === rankKey) && !_disabledServices.has(i.id) && document.getElementById('use-select-' + USE_ITEMS.indexOf(i)));
+  const idx = USE_ITEMS.findIndex(i => i.type === 'lp-tool' && rankOk(i, rankKey) && !_disabledServices.has(i.id) && document.getElementById('use-select-' + USE_ITEMS.indexOf(i)));
   openModal('modal-use');
   if (idx < 0) { showToast('⚠️ 営業ツールは、いまは選べません'); return; }
   selectUseItem(idx);
