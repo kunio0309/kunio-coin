@@ -4078,9 +4078,11 @@ async function _refreshIntroNudge(){
       const myCodes = liveCodes.filter(x=>x.assignmentId===a.id); myCodes.forEach(x=>usedCodes.add(x));
       const needPost = !done.has(a.id) && !a.closed;
       if(hid.has('day:'+a.id) || (!myCodes.length && !needPost)) return;
+      // 感想文を出した人には、合言葉だけの案内を出し続けない（合言葉は、知っている人が課題のページで入れられる）。4ピース目の合言葉だけは残す
+      if(done.has(a.id) && !myCodes.some(x=>String(x.label||'').trim()===PZ_LAST_LABEL)) return;
       const rw = Number(a.reward)||0;
       const lines = [];
-      if(myCodes.length) lines.push('🔑 合言葉を入力して、コインをもらおう（' + myCodes.map(x=>escHtml(x.label)).join('・') + '）');
+      if(myCodes.length) lines.push('🔑 合言葉がわかる方は入力すると、コインがもらえます（' + myCodes.map(x=>escHtml(x.label)).join('・') + '）');
       if(needPost) lines.push('✍️ 感想文を出そう' + ((rw>0 && !(window._claimedAssign||new Set()).has(a.id)) ? '（' + rw.toLocaleString() + '枚もらえます）' : ''));
       cards.push(`<div class="intro-cta">
         <div class="big">📌 ${escHtml(a.title)}</div>
