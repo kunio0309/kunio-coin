@@ -510,7 +510,7 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
 
 <script>
 /* ===== アプリの版（直すたびに必ず変える。画面の上に小さく出る） ===== */
-const APP_VERSION = "版 12/16-D";
+const APP_VERSION = "版 12/17-A";
 document.addEventListener("DOMContentLoaded", ()=>document.querySelectorAll(".app-ver").forEach(e=>e.textContent=APP_VERSION));
 /* 新しい版が出ていないか、開いたとき・戻ってきたとき・10分ごとに確かめる。あれば上に「タップで更新」を出す（勝手には切り替えない） */
 (function(){
@@ -626,7 +626,7 @@ document.addEventListener("DOMContentLoaded", ()=>document.querySelectorAll(".ap
       </button>
     </div>
     <!-- 業種検索ツール（WordPressにあるツールへのリンク。KUNIO-COINにはコピーしない。トップの4つのボタンより上） -->
-    <a class="gk-banner" id="gk-banner" href="https://masterkunio.recyclekk.net/wp-content/uploads/2026/12/gyoshu_kensaku_v29.html?openExternalBrowser=1" target="_blank" rel="noopener" onclick="return gkTap(event)">
+    <a class="gk-banner" id="gk-banner" href="https://masterkunio.recyclekk.net/wp-content/uploads/2026/12/gyoshu_kensaku_v30.html?openExternalBrowser=1" target="_blank" rel="noopener" onclick="return gkTap(event)">
       <span class="gkb-glow"></span><span class="gkb-shine"></span>
       <img class="gkb-img" src="qa/ic_research.webp" alt="">
       <span class="gkb-tx"><span class="gkb-k">RESEARCH TOOL</span><span class="gkb-t">業種検索ツール</span><span class="gkb-s" id="gkb-sub">近くの業者を地図で探して<br>訪問・電話の記録とメモ</span></span>
@@ -637,7 +637,11 @@ document.addEventListener("DOMContentLoaded", ()=>document.querySelectorAll(".ap
       <div>業者の目の前（200m以内）で「訪問済み」「チラシ配布済み」を押すと、1件として数えられます。件数は「順位」の営業ランキングにも出ます。</div>
       <div class="gk-row"><span>👑 ゼロコストリサイクラーズ</span><b>10件ごとに1枚</b></div>
       <div class="gk-row"><span>🥈 リサイクラーズ</span><b>30件ごとに1枚</b></div>
-      <div class="gk-note">※ 卒業生は、ガチャ券の対象ではありません（営業ランキングには入ります）<br>※ 同じ業者は1回だけ。ガチャ券は1日1枚・月10枚まで（毎月1日にリセットされます）<br>※ ゼロコストリサイクラーズは無料で使えます。リサイクラーズは2,000枚、卒業生は5,000枚で使えるようになります（1回払えばずっと使えます）</div>
+      <div class="gk-note">※ 卒業生は、ガチャ券の対象ではありません（営業ランキングには入ります）<br>※ 同じ業者は1回だけ。ガチャ券は1日1枚・月10枚まで（毎月1日にリセットされます）<br>※ ゼロコストリサイクラーズは無料で使えます</div>
+      <div class="gk-info-t" style="margin-top:8px">🔍 リサイクラーズ・卒業生の使い方</div>
+      <div class="gk-row"><span>🥈 リサイクラーズ</span><b>2,000枚で60日</b></div>
+      <div class="gk-row"><span>🎓 卒業生</span><b>5,000枚で30日</b></div>
+      <div class="gk-note">※ その期間に、現地で「訪問した」「チラシ投函済み」を<b>10件</b>押すと、<b>次の期間も自動で無料延長</b>されます（がんばって使い続ける人は、払わずに続けられます）<br>※ 延長されなかったときは、また払うとすぐ使えます。ツール半額券・無料券も使えます<br>※ 12/16までに「ずっと使える」で払った人は、そのままずっと使えます</div>
       <a class="gk-guide" href="https://masterkunio.recyclekk.net/wp-content/uploads/2026/12/gyoshu_kensaku_key_guide.html" target="_blank" rel="noopener">初めての方はこちら（使う前の設定・キーの作り方） ›</a>
     </div>
     <div class="quick-actions">
@@ -2047,7 +2051,7 @@ function renderUseMenu() {
       const myPts = item.prices ? item.prices[rankKey] : undefined;
       const isZoomFreeGold = item.type === 'zoom' && rankKey === 'gold';
       const myCostHtml = ((item.type === 'lp-tool' && lpOwns(item)) || (item.type === 'tool-access' && window._gyoshuCan))
-        ? '<div style="font-size:13px;font-weight:700;color:#4caf50;">✅ 購入済み</div>'
+        ? '<div style="font-size:13px;font-weight:700;color:#4caf50;">' + (item.type === 'tool-access' ? gkUntilText() : '✅ 購入済み') + '</div>'
         : (myPts === undefined)
         ? '<div style="font-size:13px;font-weight:700;color:var(--gb);">要相談</div>'
         : isZoomFreeGold
@@ -2089,7 +2093,7 @@ window.selectUseItem = function(idx) {
     if (dateGrp) dateGrp.style.display = 'none';
     if (memoGrp) memoGrp.style.display = 'none';
   } else if (item.type === 'tool-access') {
-    if (btn) btn.textContent = window._gyoshuCan ? '🔍 ツールを開く（購入済み）' : (myCouponsFor(item).length ? '🎫 割引券を使って使えるようにする' : '🔍 コインを使って使えるようにする');
+    if (btn) btn.textContent = window._gyoshuCan ? '🔍 ツールを開く' : (myCouponsFor(item).length ? '🎫 割引券を使って使えるようにする' : '🔍 コインを使って使えるようにする');
     if (dateGrp) dateGrp.style.display = 'none';
     if (memoGrp) memoGrp.style.display = 'none';
   } else if (item.type === 'event') {
@@ -2251,19 +2255,29 @@ async function doLpToolUse(item, couponId) {
 // メニューを出すランク（"bronze" でも ["silver","bronze"] でもよい）
 function rankOk(item, k) { const r = item.rankOnly; return !r || (Array.isArray(r) ? r.includes(k) : r === k); }
 window.rankOk = rankOk;
-// ━━ 業種検索ツール：ゼロコストリサイクラーズは無料、リサイクラーズ2,000枚・卒業生5,000枚（1回払えばずっと）。値段は items.js。使えるかはコイン係に聞く ━━
+// ━━ 業種検索ツール：ゼロコストリサイクラーズは無料、リサイクラーズ2,000枚・卒業生5,000枚で30日（30日の間に10件で自動延長）。値段は items.js。使えるかはコイン係に聞く ━━
+// 使える期限の文（30日制の人だけ。金・管理者・「ずっと」の人は ✅ 使えます）
+function gkUntilText() {
+  const t = window._gyoshuInfo || {};
+  if (!t.until) return '✅ 使えます';
+  return '✅ ' + t.until + 'まで使えます' + (t.extendLeft > 0 ? '（あと' + t.extendLeft + '件で自動延長）' : '（次の' + (t.days || 30) + '日も延長が決まりました）');
+}
+window.gkUntilText = gkUntilText;
+function gkDays() { return (window._gyoshuInfo && window._gyoshuInfo.days) || (getMyRank() === 'silver' ? 60 : 30); }
 function gkPrice() { const it = USE_ITEMS.find(i => i.type === 'tool-access'); return it ? (it.prices[getMyRank()] || 0) : 0; }
-const GYOSHU_URL = 'https://masterkunio.recyclekk.net/wp-content/uploads/2026/12/gyoshu_kensaku_v29.html?openExternalBrowser=1';
+const GYOSHU_URL = 'https://masterkunio.recyclekk.net/wp-content/uploads/2026/12/gyoshu_kensaku_v30.html?openExternalBrowser=1';
 function gkPaint() {
   const sub = document.getElementById('gkb-sub'), go = document.getElementById('gkb-go');
   if (!sub || !go) return;
-  if (window._gyoshuCan === false) { sub.innerHTML = gkPrice().toLocaleString() + '枚で<br>使えるようになります（1回だけ）'; go.textContent = '使う ›'; }
+  const t = window._gyoshuInfo || {};
+  if (window._gyoshuCan === false) { sub.innerHTML = (t.expired ? '⏰ 使える期間が終わりました<br>' : '') + gkPrice().toLocaleString() + '枚で' + gkDays() + '日使えます'; go.textContent = '使う ›'; }
+  else if (window._gyoshuCan === true && t.until) { sub.innerHTML = t.until + 'まで使えます<br>' + (t.extendLeft > 0 ? 'あと' + t.extendLeft + '件で次の' + gkDays() + '日も無料' : '次の' + gkDays() + '日も延長決定！'); go.textContent = '開く ›'; }
   else { sub.innerHTML = '近くの業者を地図で探して<br>訪問・電話の記録とメモ'; go.textContent = '開く ›'; }
 }
 async function checkGyoshuOnLoad() {
   const u = window._userData || {};
   if (u.isAdmin || getMyRank() === 'gold') { window._gyoshuCan = true; gkPaint(); return; }
-  try { const r = await coinApi('gyoshu', { mode: 'status' }); window._gyoshuCan = !!r.can; } catch(e) { window._gyoshuCan = undefined; }
+  try { const r = await coinApi('gyoshu', { mode: 'status' }); window._gyoshuCan = !!r.can; window._gyoshuInfo = r; } catch(e) { window._gyoshuCan = undefined; }
   gkPaint();
   const mu = document.getElementById('modal-use'); if (window.renderUseMenu && !(mu && mu.classList.contains('open'))) window.renderUseMenu();
 }
@@ -2287,6 +2301,7 @@ async function gkBuy() {
   const item = USE_ITEMS.find(i => i.type === 'tool-access');
   if (!item) { showToast('⚠️ いまは購入できません'); return; }
   let pts = item.prices[getMyRank()] || 0;
+  if (!(await gkExplain(pts))) return;
   const cp = await chooseCoupon(['tool50', 'tool100'], pts, item.name);
   if (cp === false) return;
   if (cp) pts = cp.kind === 'tool100' ? 0 : Math.floor(pts / 2);
@@ -2298,12 +2313,13 @@ async function gkBuy() {
       const r = await coinApi('gyoshu', { mode: 'buy', couponId: cp ? cp.id : '' });
       if (!r.already && r.pts > 0) playMinusSound();
       if (window._loadUser) await window._loadUser(window._uid);
-      window._gyoshuCan = true; gkPaint(); loadMyCoupons();
+      window._gyoshuCan = true; if (r.until) window._gyoshuInfo = r; gkPaint(); loadMyCoupons();
       // 開くボタンを押してもらう（スマホで、新しい画面がふさがれないように）
       const ov = document.createElement('div');
       ov.style.cssText = 'position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:20px;';
       ov.innerHTML = '<div style="background:#06204a;border:2px solid #7fd3ff;border-radius:16px;padding:26px 22px;max-width:340px;width:100%;text-align:center;color:#fff;">'
         + '<div style="font-size:40px;">✅</div><div style="font-size:16px;font-weight:900;margin:8px 0 6px;">業種検索ツールが使えるようになりました</div>'
+        + (r.until ? '<div style="font-size:14px;font-weight:900;color:#fde68a;margin-bottom:6px;">' + r.until + 'まで使えます</div><div style="font-size:12px;color:#cfe3ff;margin-bottom:6px;">その間に10件で、次の' + gkDays() + '日も自動で無料延長</div>' : '')
         + '<div style="font-size:12px;color:#cfe3ff;line-height:1.7;margin-bottom:16px;">次からは、トップのボタンからそのまま開けます（パスワードの入力は要りません）。</div>'
         + '<a href="#" style="display:block;padding:13px;border-radius:10px;background:linear-gradient(135deg,#d6ecff,#3d8bff);color:#021433;font-weight:900;font-size:15px;text-decoration:none;">🔍 ツールを開く</a>'
         + '<button style="margin-top:10px;width:100%;padding:11px;border-radius:10px;border:1px solid #555;background:transparent;color:#aaa;font-weight:700;font-size:14px;">とじる</button></div>';
@@ -2314,6 +2330,25 @@ async function gkBuy() {
   }, { returnTo: null });
 }
 window.gkBuy = gkBuy;
+// 払う前に、30日ルールを必ず見てもらう
+function gkExplain(pts) {
+  return new Promise(res => {
+    const t = window._gyoshuInfo || {};
+    const ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:20px;';
+    ov.innerHTML = '<div style="background:#06204a;border:2px solid #7fd3ff;border-radius:16px;padding:22px 20px;max-width:360px;width:100%;color:#fff;line-height:1.7">'
+      + '<div style="font-size:16px;font-weight:900;text-align:center;margin-bottom:10px">🔍 業種検索ツール（' + gkDays() + '日）</div>'
+      + (t.expired ? '<div style="font-size:13px;color:#fde68a;text-align:center;margin-bottom:8px">⏰ 前の期間が終わりました</div>' : '')
+      + '<div style="font-size:13px">・<b style="color:#fde68a">' + pts.toLocaleString() + '枚</b>で、今日から<b>' + gkDays() + '日</b>使えます（今日を1日目として' + gkDays() + '日目の夜まで）<br>'
+      + '・その間に、業者の目の前で「訪問した」「チラシ投函済み」を<b style="color:#fde68a">10件</b>押すと、<b>次の' + gkDays() + '日も自動で無料延長</b>されます<br>'
+      + '・延長されなかったときは、また払うとすぐ使えます<br>・ツール半額券・無料券も使えます</div>'
+      + '<button class="_gx-ok" style="margin-top:16px;width:100%;padding:13px;border-radius:10px;border:none;background:linear-gradient(135deg,#d6ecff,#3d8bff);color:#021433;font-weight:900;font-size:15px">わかりました（次へ）</button>'
+      + '<button class="_gx-no" style="margin-top:8px;width:100%;padding:11px;border-radius:10px;border:1px solid #555;background:transparent;color:#aaa;font-weight:700;font-size:14px">やめる</button></div>';
+    ov.querySelector('._gx-ok').onclick = () => { ov.remove(); res(true); };
+    ov.querySelector('._gx-no').onclick = () => { ov.remove(); res(false); };
+    document.body.appendChild(ov);
+  });
+}
 
 // 買った営業ツール（業種ごと）。コイン係（api.php）と同じ読み方：items があればそれ、無ければ古い記録の itemId（無ければ不動産版）
 function lpOwnedMap(data) {
