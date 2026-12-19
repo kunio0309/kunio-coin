@@ -1918,6 +1918,7 @@ async function loadToolCard(){
   const [have] = await Promise.all([ pzLoadHave(uid).then(h=>{ if(currentUser && currentUser.uid===uid){ window._pzHave = h; loadCodeBox(); } return h; }), (async()=>{ try{
     const j = await toolApi({ act:'status' });
     if(j.ok) window._toolState = j.moved ? 'moved' : j.gift ? 'gift' : 'none';
+    if(j.ok && Number.isInteger(j.n4)) window._pzDone4 = j.n4;
   }catch(e){ console.error(e); } })() ]);
   if(!currentUser || currentUser.uid !== uid) return;
   // 前に見たときから、新しくはまったピース
@@ -1936,6 +1937,7 @@ async function loadToolCard(){
     if(!currentUser || currentUser.uid !== uid) return;
     if(j && j.ok && j.gift){
       window._toolState = 'gift';
+      if(Number.isInteger(j.n4)) window._pzDone4 = j.n4;
       setTimeout(()=>{ if(currentUser && currentUser.uid===uid) pzRender(el, have, 'gift', [], uid); }, wait);
     }else{
       window._pzClaimErr = (j && j.msg && j.msg!=='unknown') ? j.msg : 'もう少しで宝箱が開きます。少し時間をおいて、ページを開き直してください。';
@@ -1963,9 +1965,11 @@ async function pzLoadCrowd(){
 }
 function pzCrowdHtml(rows){
   if(!rows || !rows.length || !rows[0].n) return '';
+  // 4つ全部の人数は、宝箱のサーバーが数えて返す（返ってこないときは、行を出さない）
+  if(window._pzDone4 > 0) rows = rows.concat({ k:4, n:window._pzDone4 });
   return `<div class="pz-crowd" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(255,213,79,.08);border:1px solid rgba(255,213,79,.35);font-size:13px;line-height:1.9;">
     <div style="font-weight:900;color:#ffd54f;margin-bottom:2px;">🧩 みんなの進み具合</div>
-    ${rows.map(r=>`<div style="display:flex;justify-content:space-between;"><span>${r.k}ピースそろえた仲間</span><b style="color:#fff;">${r.n.toLocaleString()}名</b></div>`).join('')}
+    ${rows.map(r=>`<div style="display:flex;justify-content:space-between;"><span>${r.k===4 ? '🎁 4ピース全部そろえた仲間' : r.k+'ピースそろえた仲間'}</span><b style="color:#fff;">${r.n.toLocaleString()}名</b></div>`).join('')}
   </div>`;
 }
 function pzAddCrowd(el){
@@ -1974,13 +1978,12 @@ function pzAddCrowd(el){
 }
 function pzRender(el, have, state, fresh, uid){
   el.innerHTML = pzHtml(have, state, state==='none' ? fresh : []);
-  if(state==='none'){
-    pzAddCrowd(el);
-    if(!window._pzCrowdRows && !window._pzCrowdLoading){
-      window._pzCrowdLoading = true;
-      pzLoadCrowd().then(r=>{ window._pzCrowdRows = r; pzAddCrowd(el); })
-        .catch(e=>console.error(e)).finally(()=>{ window._pzCrowdLoading = false; });
-    }
+  // みんなの進み具合は、宝箱が開いた人にも出す
+  pzAddCrowd(el);
+  if(!window._pzCrowdRows && !window._pzCrowdLoading){
+    window._pzCrowdLoading = true;
+    pzLoadCrowd().then(r=>{ window._pzCrowdRows = r; pzAddCrowd(el); })
+      .catch(e=>console.error(e)).finally(()=>{ window._pzCrowdLoading = false; });
   }
   const card = el.querySelector('.pz-card');
   if(state==='none'){
