@@ -578,7 +578,7 @@ details#perk-admin[open]>summary::after{content:"閉じる ▾";}
     <div class="card" id="redeem-card" style="display:none;">
       <div class="section-title">🔑 合言葉を入力してコインをもらう</div>
       <div id="redeem-now" style="font-size:14px;font-weight:700;color:var(--gb);margin-bottom:8px;"></div>
-      <div style="font-size:12px;color:var(--dim);margin-bottom:12px;line-height:1.7;">セミナー・生放送の中でお伝えする合言葉を入力してください。（同じ合言葉は1人1回まで）</div>
+      <div id="redeem-desc" style="font-size:12px;color:var(--dim);margin-bottom:12px;line-height:1.7;">セミナー・生放送の中でお伝えする合言葉を入力してください。（同じ合言葉は1人1回まで）</div>
       <input class="form-input" type="text" id="redeem-input" placeholder="合言葉" autocomplete="off" autocapitalize="off" onkeydown="if(event.key==='Enter' && !event.isComposing && event.keyCode!==229)redeemCode()">
       <button class="btn-primary" id="redeem-btn" onclick="redeemCode()" style="margin-bottom:0;">受け取る</button>
     </div>
@@ -4094,8 +4094,8 @@ async function _refreshIntroNudge(){
     });
     // どの回にも結びついていない合言葉は、これまでどおり、単独のカード
     liveCodes.filter(x=>!x.assignmentId && !usedCodes.has(x) && !hid.has('code:'+x.label)).forEach(x=> cards.push(`<div class="intro-cta">
-        <div class="big">🔑 ${escHtml(x.label)}</div>
-        <div class="sub">生放送でお伝えした合言葉を入力して、コインをもらいましょう。</div>
+        <div class="big">🔑 ${escHtml(codeLabelShow(x.label))}</div>
+        <div class="sub">${String(x.label||'').trim()===PZ_LAST_LABEL ? '審査フォームを送ったあとの画面に出る合言葉を入力しましょう。' : '生放送でお伝えした合言葉を入力して、コインをもらいましょう。'}</div>
         <button class="btn-primary" onclick="goRedeem()" style="margin-bottom:0;">合言葉を入力する</button>
         <button class="btn-text" data-k="${escHtml('code:'+x.label)}" onclick="dismissCard(this)" style="margin-top:10px;font-size:12px;">いまはやらない（閉じる）</button></div>`));
   }catch(e){}
@@ -4372,9 +4372,12 @@ async function loadCodeBox(){
     show = live.length>0;
     names = live.map(x=>codeLabelShow(x.label)).filter(Boolean);
   }catch(e){}
-  // 4つ目のピース（審査後の合言葉）がまだの人には、いつでも入力欄を出す
-  if(window._pzHave && !window._pzHave[3]) show = true;
   card.style.display = show ? '' : 'none';
+  // 受付中が「審査後の合言葉」だけのときは、説明もそれに合わせる
+  const desc = document.getElementById('redeem-desc');
+  if(desc) desc.textContent = (names.length && names.every(n=>n==='審査後の合言葉'))
+    ? '審査フォームを送ったあとの画面に出る合言葉を入力してください。（1人1回まで）'
+    : 'セミナー・生放送の中でお伝えする合言葉を入力してください。（同じ合言葉は1人1回まで）';
   const now = document.getElementById('redeem-now');
   if(now) now.textContent = names.length ? ('いま受付中：' + names.join('・')) : '';
 }
