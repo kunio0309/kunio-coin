@@ -1757,6 +1757,10 @@ async function toolApi(body){
 // 参加者：全員に「営業ツール」の入口を出す。受け取った人は開ける。まだの人は、押すと条件を案内する
 window._toolState = 'none';   // none（まだ）／gift（受け取った）／moved（KUNIO-COINへ引き継ぎ済み）
 
+// 解説動画が上がるまで、宝箱のツールを開けないようにする。動画が上がったら false にする
+const TOOL_WAIT = true;
+const TOOL_WAIT_HTML = '準備は整いました！<br><b>KUNIOの解説動画</b>まで、お待ちください。';
+
 const PZ_DIR = 'puzzle/';
 const PZ_LABELS = ['自己紹介','DAY1の感想文','DAY2の感想文','審査後の合言葉'];
 // 登録名「最後の感想文」（サーバーの目印）は変えず、画面に出す言葉だけ「審査後の合言葉」にする
@@ -1781,7 +1785,8 @@ function pzHtml(have, state, fresh){
   }
   const slots = PZ_LABELS.map((l,i)=> (have[i]||opened) ? `<div class="pz-slot on">🧩<br>${l}</div>` : `<div class="pz-slot">🔒<br>${l}</div>`).join('');
   let msg;
-  if(state==='gift') msg = '<span class="pz-go">🎁 宝箱を開ける（営業ページ作成ツール）›</span>';
+  if(state==='gift' && TOOL_WAIT) msg = `<div class="pz-msg">🎁 <b>宝箱が開きました！</b><br>${TOOL_WAIT_HTML}</div>`;
+  else if(state==='gift') msg = '<span class="pz-go">🎁 宝箱を開ける（営業ページ作成ツール）›</span>';
   else if(state==='moved') msg = '<div class="pz-msg">KUNIO-COINへ引き継ぎ済み。<b>KUNIO-COIN</b>のトップから開いてください。</div>';
   else if(n>=4 && window._pzBlocked && window._pzClaimErr) msg = `<div class="pz-msg">💀 <b>パズル完成！</b> ${escHtml(window._pzClaimErr).replace(/\n/g,'<br>')}</div>`;
   else if(n>=4) msg = window._pzClaimErr ? `<div class="pz-msg">🎉 <b>パズル完成！</b><br>${escHtml(window._pzClaimErr).replace(/\n/g,'<br>')}</div>` : '<div class="pz-msg">🎉 <b>パズル完成！</b> 宝箱を開けています…</div>';
@@ -1873,9 +1878,10 @@ function pzOpenShow(){
   ov.innerHTML = `<span class="rays"></span><span class="fl"></span>
     <img src="${PZ_DIR}full.webp" alt="開いた宝箱">
     <h2>🎁 宝箱が開いた！</h2>
-    <p>営業ページ作成ツールが、使えるようになりました。</p>
+    ${TOOL_WAIT ? `<p>${TOOL_WAIT_HTML}</p>
+    <button class="go" onclick="document.getElementById('pz-open').remove()">わかりました</button>` : `<p>営業ページ作成ツールが、使えるようになりました。</p>
     <button class="go" onclick="document.getElementById('pz-open').remove();openToolFromGensen(null)">ツールを開く ›</button>
-    <button class="cl" onclick="document.getElementById('pz-open').remove()">あとで開く</button>`;
+    <button class="cl" onclick="document.getElementById('pz-open').remove()">あとで開く</button>`}`;
   document.body.appendChild(ov);
   pzSparks(ov, 40); pzFanfare(true); setTimeout(()=>{ try{ playCoinSound(); }catch(e){} }, 1300);
 }
@@ -2027,6 +2033,7 @@ window.tapToolBanner = function(btn){
     <p style="font-size:12px;font-weight:400;opacity:.85;margin-top:-6px;">※ページを作って保存するときに、古物商許可番号が必要です。<br>宝箱を開ける時点では、まだ無くても大丈夫です（あとから登録できます）。</p>`);
 };
 window.openToolFromGensen = async function(btn){
+  if(TOOL_WAIT){ toolPop('宝箱が開きました！', `<p>${TOOL_WAIT_HTML}</p>`); return; }
   if(btn){ btn.disabled = true; }
   showToast('⏳ 営業ツールを開いています...');
   try{
