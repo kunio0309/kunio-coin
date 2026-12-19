@@ -574,6 +574,14 @@ details#perk-admin[open]>summary::after{content:"閉じる ▾";}
     </div>
     <div id="user-tab-coin">
     <div id="tool-card"></div>
+    <!-- 合言葉（KUNIOさんがONにしている間だけ表示） -->
+    <div class="card" id="redeem-card" style="display:none;">
+      <div class="section-title">🔑 合言葉を入力してコインをもらう</div>
+      <div id="redeem-now" style="font-size:14px;font-weight:700;color:var(--gb);margin-bottom:8px;"></div>
+      <div style="font-size:12px;color:var(--dim);margin-bottom:12px;line-height:1.7;">セミナー・生放送の中でお伝えする合言葉を入力してください。（同じ合言葉は1人1回まで）</div>
+      <input class="form-input" type="text" id="redeem-input" placeholder="合言葉" autocomplete="off" autocapitalize="off" onkeydown="if(event.key==='Enter' && !event.isComposing && event.keyCode!==229)redeemCode()">
+      <button class="btn-primary" id="redeem-btn" onclick="redeemCode()" style="margin-bottom:0;">受け取る</button>
+    </div>
     <div id="offer-card"></div>
     <div id="perk-card"></div>
     <div id="reply-news"></div>
@@ -591,16 +599,6 @@ details#perk-admin[open]>summary::after{content:"閉じる ▾";}
     </div>
 
     <div id="vq-card"></div>
-
-    <!-- 合言葉（KUNIOさんがONにしている間だけ表示） -->
-    <div class="card" id="redeem-card" style="display:none;">
-      <div class="section-title">🔑 合言葉を入力してコインをもらう</div>
-      <div id="redeem-now" style="font-size:14px;font-weight:700;color:var(--gb);margin-bottom:8px;"></div>
-      <div style="font-size:12px;color:var(--dim);margin-bottom:12px;line-height:1.7;">セミナー・生放送の中でお伝えする合言葉を入力してください。（同じ合言葉は1人1回まで）</div>
-      <input class="form-input" type="text" id="redeem-input" placeholder="合言葉" autocomplete="off" autocapitalize="off" onkeydown="if(event.key==='Enter' && !event.isComposing && event.keyCode!==229)redeemCode()">
-      <button class="btn-primary" id="redeem-btn" onclick="redeemCode()" style="margin-bottom:0;">受け取る</button>
-    </div>
-
 
     <!-- 名前変更 -->
     <div class="card" id="name-view">
@@ -1922,6 +1920,7 @@ async function loadToolCard(){
   const fresh = [0,1,2,3].filter(i=> have[i] && !(prev & (1<<i)));
   try{ localStorage.setItem(key, String(mask)); }catch(e){}
   window._pzHave = have;
+  loadCodeBox();
   window._pzClaimErr = (window._pzBlocked && !fresh.length) ? PZ_BLOCK_MSG : '';
   pzRender(el, have, window._toolState, fresh, uid);
   // 4つそろった → その場で宝箱を開ける（サーバーが、本人の記録を読んで確かめる）
@@ -2368,6 +2367,7 @@ window.redeemCode = async function(where){
     loadUserCoinHistory(currentUser.uid, _me.joinedAt);
     loadOfferCard();
     if(where==='board') renderBoard();
+    try{ loadToolCard(); }catch(e){}   // 合言葉でそろったピースを、その場ではめる
   }catch(e){
     const m = String((e && e.message) || '');
     if(m.includes('NOT_FOUND'))      showToast('合言葉が違います');
@@ -4372,6 +4372,8 @@ async function loadCodeBox(){
     show = live.length>0;
     names = live.map(x=>codeLabelShow(x.label)).filter(Boolean);
   }catch(e){}
+  // 4つ目のピース（審査後の合言葉）がまだの人には、いつでも入力欄を出す
+  if(window._pzHave && !window._pzHave[3]) show = true;
   card.style.display = show ? '' : 'none';
   const now = document.getElementById('redeem-now');
   if(now) now.textContent = names.length ? ('いま受付中：' + names.join('・')) : '';
@@ -4386,7 +4388,10 @@ async function syncCodeBox(docs){
   try{
     // TikTok・自己紹介クイズ用の合言葉は、専用のカードで渡すので、お知らせには出さない
     const HIDE = ['tiktok-kunio0309','jikoshokai-tanpen','jikoshokai-chohen'];
+    // 8件までしか写せないので、4つ目のピースの合言葉・新しい合言葉を先にする
+    const last = c => String(c.label||'').trim()===PZ_LAST_LABEL ? 1 : 0;
     const items = docs.filter(d=>!HIDE.includes(d.id)).map(d=>d.data()).filter(c=>c.active===true)
+      .sort((a,b)=> last(b)-last(a) || (b.createdAt?.seconds||0)-(a.createdAt?.seconds||0))
       .map(c=>({ label:(c.label||''), assignmentId:(c.assignmentId||''), expiresAt:c.expiresAt||null })).slice(0,8);
     await setDoc(doc(db,'seminar_config','codes'),{ open:items.length>0, items, updatedAt:serverTimestamp() });
   }catch(e){}
