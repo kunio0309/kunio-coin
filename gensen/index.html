@@ -1112,6 +1112,7 @@ window.doSignOut = async function(){ await signOut(auth); showScreen('screen-log
 onAuthStateChanged(auth, async(user)=>{
   try{ _me = null; _myIntro = null; _boardFilter = null; _adminFilter = null; }catch(e){}
   ['vq-card','tool-card','perk-card','event-card','offer-card','join-card','intro-nudge','board-redeem','my-sub','board-feed','profile-body'].forEach(id=>{ const e=document.getElementById(id); if(e) e.innerHTML=''; });
+  window._pzHave = null;
   try{ window._codeItems = []; window._gotLabels = new Set(); window._claimedAssign = new Set(); window._myPostsAll = []; }catch(e){}
   if(!user){ currentUser = null; showScreen('screen-login'); return; }
   currentUser = user;
@@ -1914,7 +1915,7 @@ async function loadToolCard(){
   const el = document.getElementById('tool-card'); if(!el || !currentUser) return;
   const uid = currentUser.uid;
   window._toolState = 'none';
-  const [have] = await Promise.all([ pzLoadHave(uid), (async()=>{ try{
+  const [have] = await Promise.all([ pzLoadHave(uid).then(h=>{ if(currentUser && currentUser.uid===uid){ window._pzHave = h; loadCodeBox(); } return h; }), (async()=>{ try{
     const j = await toolApi({ act:'status' });
     if(j.ok) window._toolState = j.moved ? 'moved' : j.gift ? 'gift' : 'none';
   }catch(e){ console.error(e); } })() ]);
@@ -1925,8 +1926,6 @@ async function loadToolCard(){
   const mask = have.reduce((m,h,i)=> h ? (m|(1<<i)) : m, 0);
   const fresh = [0,1,2,3].filter(i=> have[i] && !(prev & (1<<i)));
   try{ localStorage.setItem(key, String(mask)); }catch(e){}
-  window._pzHave = have;
-  loadCodeBox();
   window._pzClaimErr = (window._pzBlocked && !fresh.length) ? PZ_BLOCK_MSG : '';
   pzRender(el, have, window._toolState, fresh, uid);
   // 4つそろった → その場で宝箱を開ける（サーバーが、本人の記録を読んで確かめる）
@@ -4375,7 +4374,9 @@ async function loadCodeBox(){
     // 「最後の感想文」の合言葉は、お知らせには出さないが、入力欄（ここ）では受け付ける
     const items = vqHideItems(s.exists() && Array.isArray(s.data().items) ? s.data().items : [], true);
     // 回（課題）につないだ合言葉は、その課題の中だけで入れる。コインの画面には出さない
-    const live = items.filter(x=> !x.assignmentId && !(x.expiresAt && x.expiresAt.toDate && x.expiresAt.toDate() <= new Date()));
+    // 4つ目のピースの合言葉は、まだ受け取っていない人にだけ出す（受け取ったら消える）
+    const lastOk = !!(window._pzHave && !window._pzHave[3]);
+    const live = items.filter(x=> (lastOk || String(x.label||'').trim()!==PZ_LAST_LABEL) && !x.assignmentId && !(x.expiresAt && x.expiresAt.toDate && x.expiresAt.toDate() <= new Date()));
     show = live.length>0;
     names = live.map(x=>codeLabelShow(x.label)).filter(Boolean);
   }catch(e){}
