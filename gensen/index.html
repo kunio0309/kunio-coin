@@ -709,6 +709,21 @@ details#perk-admin[open]>summary::after{content:"閉じる ▾";}
   <button class="btn-action" onclick="doShare()">🔗 友達に教える</button>
 </div>
 
+<!-- KUNIOだけ：解説用の宝箱の画面（参加者の名前や投稿は出さない） -->
+<div id="screen-demo" class="screen">
+  <div class="header">
+    <div class="header-left">
+      <div class="header-coin"><div class="coin-face"></div></div>
+      <div class="header-title">GENSEN COIN</div>
+    </div>
+    <div class="header-badge">KUNIO</div>
+  </div>
+  <div class="content">
+    <div id="demo-card"></div>
+    <button class="btn-text" onclick="closeToolDemo()" style="display:block;margin:40px auto 0;font-size:11px;opacity:.6;">管理画面に戻る</button>
+  </div>
+</div>
+
 <!-- 管理者 -->
 <div id="screen-admin" class="screen">
   <div class="header">
@@ -720,6 +735,11 @@ details#perk-admin[open]>summary::after{content:"閉じる ▾";}
   </div>
   <div class="content">
     <div class="card" id="admin-overview"><div class="section-title">● 今の受付・公開の状態（押すと、その設定の場所へ）</div><div id="admin-overview-list"><div class="loading">読み込み中...</div></div></div>
+    <div class="card" id="admin-demo">
+      <div class="section-title">🎥 解説用：宝箱のツール（KUNIOだけ）</div>
+      <div style="font-size:12px;color:var(--dim);margin-bottom:10px;line-height:1.7;">参加者と同じ宝箱の画面を開きます。みんなの名前や感想文は出ません。</div>
+      <button class="btn-primary" onclick="openToolDemo()" style="margin-bottom:0;">🎁 宝箱の画面を開く</button>
+    </div>
     <div class="tabbar">
       <button id="admin-tabbtn-coin" class="tab-btn active" onclick="switchTab('admin','coin')">💰<br>コイン</button>
       <button id="admin-tabbtn-codes" class="tab-btn" onclick="switchTab('admin','codes')">🔑<br>合言葉</button>
@@ -1760,6 +1780,9 @@ window._toolState = 'none';   // none（まだ）／gift（受け取った）／
 
 // 解説動画が上がるまで、宝箱のツールを開けないようにする。動画が上がったら false にする
 const TOOL_WAIT = true;
+// KUNIOだけは、解説の動画をとるために先に開ける
+const isKunio = () => !!(currentUser && currentUser.email===ADMIN_EMAIL);
+const toolWait = () => TOOL_WAIT && !isKunio();
 const TOOL_WAIT_HTML = '準備は整いました！<br><b>KUNIOの解説動画</b>まで、お待ちください。';
 
 const PZ_DIR = 'puzzle/';
@@ -1786,7 +1809,7 @@ function pzHtml(have, state, fresh){
   }
   const slots = PZ_LABELS.map((l,i)=> (have[i]||opened) ? `<div class="pz-slot on">🧩<br>${l}</div>` : `<div class="pz-slot">🔒<br>${l}</div>`).join('');
   let msg;
-  if(state==='gift' && TOOL_WAIT) msg = `<div class="pz-msg">🎁 <b>宝箱が開きました！</b><br>${TOOL_WAIT_HTML}</div>`;
+  if(state==='gift' && toolWait()) msg = `<div class="pz-msg">🎁 <b>宝箱が開きました！</b><br>${TOOL_WAIT_HTML}</div>`;
   else if(state==='gift') msg = '<span class="pz-go">🎁 宝箱を開ける（営業ページ作成ツール）›</span>';
   else if(state==='moved') msg = '<div class="pz-msg">KUNIO-COINへ引き継ぎ済み。<b>KUNIO-COIN</b>のトップから開いてください。</div>';
   else if(n>=4 && window._pzBlocked && window._pzClaimErr) msg = `<div class="pz-msg">💀 <b>パズル完成！</b> ${escHtml(window._pzClaimErr).replace(/\n/g,'<br>')}</div>`;
@@ -1879,7 +1902,7 @@ function pzOpenShow(){
   ov.innerHTML = `<span class="rays"></span><span class="fl"></span>
     <img src="${PZ_DIR}full.webp" alt="開いた宝箱">
     <h2>🎁 宝箱が開いた！</h2>
-    ${TOOL_WAIT ? `<p>${TOOL_WAIT_HTML}</p>
+    ${toolWait() ? `<p>${TOOL_WAIT_HTML}</p>
     <button class="go" onclick="document.getElementById('pz-open').remove()">わかりました</button>` : `<p>営業ページ作成ツールが、使えるようになりました。</p>
     <button class="go" onclick="document.getElementById('pz-open').remove();openToolFromGensen(null)">ツールを開く ›</button>
     <button class="cl" onclick="document.getElementById('pz-open').remove()">あとで開く</button>`}`;
@@ -2034,11 +2057,24 @@ window.tapToolBanner = function(btn){
     <p style="font-weight:400;text-align:left;"><b>4つそろった瞬間</b>に、宝箱が開きます。<br>使い方や、<b>なぜこれを使うのか</b>をセミナーで学んだうえで、ぜひ最大限に活用してください。</p>
     <p style="font-size:12px;font-weight:400;opacity:.85;margin-top:-6px;">※ページを作って保存するときに、古物商許可番号が必要です。<br>宝箱を開ける時点では、まだ無くても大丈夫です（あとから登録できます）。</p>`);
 };
+// KUNIOだけ：解説用の宝箱の画面
+window.openToolDemo = function(){
+  if(!isKunio()) return;
+  window._toolState = 'gift';
+  document.getElementById('demo-card').innerHTML = pzHtml([true,true,true,true], 'gift', []);
+  showScreen('screen-demo'); window.scrollTo(0,0);
+};
+window.closeToolDemo = function(){ showScreen('screen-admin'); window.scrollTo(0,0); };
 window.openToolFromGensen = async function(btn){
-  if(TOOL_WAIT){ toolPop('宝箱が開きました！', `<p>${TOOL_WAIT_HTML}</p>`); return; }
+  if(toolWait()){ toolPop('宝箱が開きました！', `<p>${TOOL_WAIT_HTML}</p>`); return; }
   if(btn){ btn.disabled = true; }
   showToast('⏳ 営業ツールを開いています...');
   try{
+    // KUNIOがまだ受け取っていないときは、自分に渡してから開く（サーバーもKUNIO本人だけに許す）
+    if(isKunio()){
+      const g = await toolApi({ act:'gift', to:currentUser.uid, name:'KUNIO' });
+      if(!g.ok) throw new Error(g.msg || '営業ツールを開けませんでした');
+    }
     const j = await toolApi({ act:'open' });
     if(j.ok && j.url){ location.href = j.url; return; }
     showToast('⚠️ ' + (j.msg || '営業ツールを開けませんでした'));
