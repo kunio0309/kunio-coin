@@ -482,6 +482,18 @@ details#perk-admin[open]>summary::after{content:"閉じる ▾";}
 @keyframes pzRed{from{opacity:0}to{opacity:.85}}
 @keyframes pzShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 .pz-go{display:block;margin-top:10px;text-align:center;padding:11px 14px;border-radius:30px;background:linear-gradient(135deg,#b9f6ca,#14b886);color:#00210c;font-weight:900;font-size:15px;box-shadow:0 4px 14px rgba(20,184,134,.5)}
+/* 宝箱が開いた人だけ：使い方の動画 → ツール、の順番で見せる */
+.pz-step{margin-top:14px}
+.pz-sh{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:15px;font-weight:900}
+.pz-sh i{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:14px;background:linear-gradient(135deg,#ffe082,#d4a017);color:#2a1c00}
+.pz-mv{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%;aspect-ratio:16/9;border:2px solid #ffd54f;border-radius:12px;overflow:hidden;cursor:pointer;padding:0;color:#fff;font-family:inherit;background:radial-gradient(circle at 50% 35%,#14604a,#06291c 70%)}
+.pz-mv iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.pz-mv .pl{width:62px;height:44px;border-radius:12px;background:#e60012;display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.pz-mv .pl::after{content:'';border-style:solid;border-width:10px 0 10px 17px;border-color:transparent transparent transparent #fff;margin-left:4px}
+.pz-mv b{font-size:clamp(17px,5vw,22px);font-weight:900;color:#ffd54f;line-height:1.35}
+.pz-mv small{font-size:12px;font-weight:700;opacity:.9}
+.pz-yt{display:block;margin-top:6px;text-align:right;font-size:12px;font-weight:700;color:#b9f6ca}
+button.pz-go{width:100%;border:0;font-family:inherit;cursor:pointer;margin-top:0}
 /* パズル：完成と、宝箱が開く演出 */
 @keyframes pzflash{0%{opacity:0}15%{opacity:.95}100%{opacity:0}}
 @keyframes pzfullin{0%{opacity:0;transform:scale(1.08)}100%{opacity:1;transform:scale(1)}}
@@ -1779,13 +1791,26 @@ async function toolApi(body){
 window._toolState = 'none';   // none（まだ）／gift（受け取った）／moved（KUNIO-COINへ引き継ぎ済み）
 
 // 解説動画が上がるまで、宝箱のツールを開けないようにする。動画が上がったら false にする
-const TOOL_WAIT = true;
+const TOOL_WAIT = false;
+// 使い方の動画（限定公開）。宝箱が開いた人にだけ出す
+const TOOL_VIDEO = 'l5zmUW7C9W4';
 // KUNIOだけは、解説の動画をとるために先に開ける
 const isKunio = () => !!(currentUser && currentUser.email===ADMIN_EMAIL);
 const toolWait = () => TOOL_WAIT && !isKunio();
 const TOOL_WAIT_HTML = '準備は整いました！<br><b>KUNIOの解説動画</b>まで、お待ちください。';
 
 const PZ_DIR = 'puzzle/';
+function pzVideoHtml(step){
+  return `<div class="pz-step" onclick="event.stopPropagation()"><div class="pz-sh">${step?`<i>${step}</i>`:''}<span>まずは使い方の動画を見る</span></div>
+    <button type="button" class="pz-mv" onclick="pzPlay(this)"><span class="pl"></span><b>営業ページ作成ツールの使い方</b><small>KUNIOの解説動画（約23分）</small></button>
+    <a class="pz-yt" href="https://youtu.be/${TOOL_VIDEO}" target="_blank" rel="noopener">YouTubeで大きく見る ›</a></div>`;
+}
+window.pzPlay = function(b){
+  if(!b) return;
+  const d = document.createElement('div'); d.className = 'pz-mv';
+  d.innerHTML = `<iframe src="https://www.youtube.com/embed/${TOOL_VIDEO}?autoplay=1&playsinline=1&rel=0" title="営業ページ作成ツールの使い方" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+  b.replaceWith(d);
+};
 const PZ_LABELS = ['自己紹介','DAY1の感想文','DAY2の感想文','審査後の合言葉'];
 // 登録名「最後の感想文」（サーバーの目印）は変えず、画面に出す言葉だけ「審査後の合言葉」にする
 const codeLabelShow = l => String(l||'').trim()==='最後の感想文' ? '審査後の合言葉' : (l||'');
@@ -1810,12 +1835,14 @@ function pzHtml(have, state, fresh){
   const slots = PZ_LABELS.map((l,i)=> (have[i]||opened) ? `<div class="pz-slot on">🧩<br>${l}</div>` : `<div class="pz-slot">🔒<br>${l}</div>`).join('');
   let msg;
   if(state==='gift' && toolWait()) msg = `<div class="pz-msg">🎁 <b>宝箱が開きました！</b><br>${TOOL_WAIT_HTML}</div>`;
-  else if(state==='gift') msg = '<span class="pz-go">🎁 宝箱を開ける（営業ページ作成ツール）›</span>';
-  else if(state==='moved') msg = '<div class="pz-msg">KUNIO-COINへ引き継ぎ済み。<b>KUNIO-COIN</b>のトップから開いてください。</div>';
+  else if(state==='gift') msg = pzVideoHtml(1) + '<div class="pz-step"><div class="pz-sh"><i>2</i><span>ツールで自分のチラシを作る</span></div><button type="button" class="pz-go" onclick="event.stopPropagation();openToolFromGensen(this)">🎁 ツールを開く ›</button></div>';
+  else if(state==='moved') msg = '<div class="pz-msg">KUNIO-COINへ引き継ぎ済み。<b>KUNIO-COIN</b>のトップから開いてください。</div>' + pzVideoHtml(0);
   else if(n>=4 && window._pzBlocked && window._pzClaimErr) msg = `<div class="pz-msg">💀 <b>パズル完成！</b> ${escHtml(window._pzClaimErr).replace(/\n/g,'<br>')}</div>`;
   else if(n>=4) msg = window._pzClaimErr ? `<div class="pz-msg">🎉 <b>パズル完成！</b><br>${escHtml(window._pzClaimErr).replace(/\n/g,'<br>')}</div>` : '<div class="pz-msg">🎉 <b>パズル完成！</b> 宝箱を開けています…</div>';
   else msg = `<div class="pz-left l${4-n}">最強ツールが使えるまで<br><span>あと<b>${4-n}</b>ピース</span></div><div class="pz-msg">4つのピースをそろえると、<b>宝箱</b>が開きます。<br>セミナーが終わるごとに、感想文を出してピースを集めよう！</div>`;
-  return `<div class="pz-card${(n>=4||opened)?' done':''}" role="button" tabindex="0" onclick="tapToolBanner(this)">
+  // 宝箱が開いた人のカードは、動画とボタンだけが押せる（カードのどこを押してもツールへ飛ぶと、動画を見る前に移ってしまう）
+  const tap = (state==='gift' && !toolWait()) ? ' style="cursor:default"' : ' role="button" tabindex="0" onclick="tapToolBanner(this)"';
+  return `<div class="pz-card${(n>=4||opened)?' done':''}"${tap}>
     <div class="pz-head"><span class="pz-k">セミナー特典</span><span class="pz-t">最強集客ツール！！</span>${opened?'':`<span class="pz-n"><b>${n}</b>/4</span>`}</div>
     <div class="pz-art">${art}</div>
     <div class="pz-slots">${slots}</div>${msg}</div>`;
@@ -1903,9 +1930,9 @@ function pzOpenShow(){
     <img src="${PZ_DIR}full.webp" alt="開いた宝箱">
     <h2>🎁 宝箱が開いた！</h2>
     ${toolWait() ? `<p>${TOOL_WAIT_HTML}</p>
-    <button class="go" onclick="document.getElementById('pz-open').remove()">わかりました</button>` : `<p>営業ページ作成ツールが、使えるようになりました。</p>
-    <button class="go" onclick="document.getElementById('pz-open').remove();openToolFromGensen(null)">ツールを開く ›</button>
-    <button class="cl" onclick="document.getElementById('pz-open').remove()">あとで開く</button>`}`;
+    <button class="go" onclick="document.getElementById('pz-open').remove()">わかりました</button>` : `<p>営業ページ作成ツールが<br>使えるようになりました。<br>まずは、KUNIOの解説動画を見てください。</p>
+    <button class="go" onclick="document.getElementById('pz-open').remove();const v=document.querySelector('#tool-card .pz-mv');if(v){v.scrollIntoView({block:'center'});pzPlay(v)}">▶ 使い方の動画を見る</button>
+    <button class="cl" onclick="document.getElementById('pz-open').remove()">あとで見る</button>`}`;
   document.body.appendChild(ov);
   pzSparks(ov, 40); pzFanfare(true); setTimeout(()=>{ try{ playCoinSound(); }catch(e){} }, 1300);
 }
@@ -2017,7 +2044,7 @@ function pzRender(el, have, state, fresh, uid){
   }
   // KUNIOがOKを出して、はじめて見たとき：宝箱が開く
   if(state==='gift' && uid){
-    const k = 'gensen_pz_open_' + uid; let seen = false;
+    const k = 'gensen_pz_open2_' + uid; let seen = false;
     try{ seen = localStorage.getItem(k)==='1'; localStorage.setItem(k,'1'); }catch(e){}
     if(!seen) pzOpenShow();
   }
