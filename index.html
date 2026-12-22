@@ -510,7 +510,7 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
 
 <script>
 /* ===== アプリの版（直すたびに必ず変える。画面の上に小さく出る） ===== */
-const APP_VERSION = "版 12/22-A";
+const APP_VERSION = "版 12/22-B";
 document.addEventListener("DOMContentLoaded", ()=>document.querySelectorAll(".app-ver").forEach(e=>e.textContent=APP_VERSION));
 /* 新しい版が出ていないか、開いたとき・戻ってきたとき・10分ごとに確かめる。あれば上に「タップで更新」を出す（勝手には切り替えない） */
 (function(){
@@ -974,7 +974,7 @@ document.addEventListener("DOMContentLoaded", ()=>document.querySelectorAll(".ap
   </div>
 
   <div class="screen" id="screen-ranking">
-    <div class="rk-tabs" id="rk-tabs"><button data-v="sales" class="on">🔍 営業ランキング</button><button data-v="coin">🪙 枚数ランキング</button></div>
+    <div class="rk-tabs" id="rk-tabs"><button data-v="sales" class="on">🔍 営業ランキング</button><button data-v="coin">🪙 コインランキング</button></div>
     <div id="rk-sales">
     <div style="font-size:11px;letter-spacing:3px;color:var(--dim);margin:8px 0 4px;font-family:'Bebas Neue',sans-serif;">● 営業ランキング</div>
     <div style="font-size:11px;color:var(--dim);margin-bottom:10px;">業種検索ツールで、業者の目の前で記録した件数（どの業者かは出ません）</div>
@@ -983,7 +983,7 @@ document.addEventListener("DOMContentLoaded", ()=>document.querySelectorAll(".ap
     <div id="sales-rank-list"><div style="text-align:center;color:var(--dim);font-size:13px;padding:20px;">読み込み中...</div></div>
     </div>
     <div id="rk-coin" style="display:none">
-    <div style="font-size:11px;letter-spacing:3px;color:var(--dim);margin:8px 0 4px;font-family:'Bebas Neue',sans-serif;">● 枚数ランキング</div>
+    <div style="font-size:11px;letter-spacing:3px;color:var(--dim);margin:8px 0 4px;font-family:'Bebas Neue',sans-serif;">● コインランキング</div>
     <div style="font-size:11px;color:var(--dim);margin-bottom:12px;">現在の保有枚数（管理者除く）</div>
     <div id="rank-list"><div style="text-align:center;color:var(--dim);font-size:13px;padding:30px;">読み込み中...</div></div>
     </div>
