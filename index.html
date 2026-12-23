@@ -510,7 +510,7 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
 
 <script>
 /* ===== アプリの版（直すたびに必ず変える。画面の上に小さく出る） ===== */
-const APP_VERSION = "版 12/22-C";
+const APP_VERSION = "版 12/23-A";
 document.addEventListener("DOMContentLoaded", ()=>document.querySelectorAll(".app-ver").forEach(e=>e.textContent=APP_VERSION));
 /* 新しい版が出ていないか、開いたとき・戻ってきたとき・10分ごとに確かめる。あれば上に「タップで更新」を出す（勝手には切り替えない） */
 (function(){
@@ -626,7 +626,7 @@ document.addEventListener("DOMContentLoaded", ()=>document.querySelectorAll(".ap
       </button>
     </div>
     <!-- 業種検索ツール（WordPressにあるツールへのリンク。KUNIO-COINにはコピーしない。トップの4つのボタンより上） -->
-    <a class="gk-banner" id="gk-banner" href="https://masterkunio.recyclekk.net/wp-content/uploads/2026/12/gyoshu_kensaku_v33.html?openExternalBrowser=1" target="_blank" rel="noopener" onclick="return gkTap(event)">
+    <a class="gk-banner" id="gk-banner" href="https://masterkunio.recyclekk.net/wp-content/uploads/2026/12/gyoshu_kensaku_v35.html?openExternalBrowser=1" target="_blank" rel="noopener" onclick="return gkTap(event)">
       <span class="gkb-glow"></span><span class="gkb-shine"></span>
       <img class="gkb-img" src="qa/ic_research.webp" alt="">
       <span class="gkb-tx"><span class="gkb-k">RESEARCH TOOL</span><span class="gkb-t">業種検索ツール</span><span class="gkb-s" id="gkb-sub">近くの業者を地図で探して<br>訪問・電話の記録とメモ</span></span>
@@ -2265,7 +2265,7 @@ function gkUntilText() {
 window.gkUntilText = gkUntilText;
 function gkDays() { return (window._gyoshuInfo && window._gyoshuInfo.days) || (getMyRank() === 'silver' ? 60 : 30); }
 function gkPrice() { const it = USE_ITEMS.find(i => i.type === 'tool-access'); return it ? (it.prices[getMyRank()] || 0) : 0; }
-const GYOSHU_URL = 'https://masterkunio.recyclekk.net/wp-content/uploads/2026/12/gyoshu_kensaku_v33.html?openExternalBrowser=1';
+const GYOSHU_URL = 'https://masterkunio.recyclekk.net/wp-content/uploads/2026/12/gyoshu_kensaku_v35.html?openExternalBrowser=1';
 function gkPaint() {
   const sub = document.getElementById('gkb-sub'), go = document.getElementById('gkb-go');
   if (!sub || !go) return;
