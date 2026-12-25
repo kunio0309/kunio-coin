@@ -585,6 +585,7 @@ button.pz-go{width:100%;border:0;font-family:inherit;cursor:pointer;margin-top:0
       <button id="user-tabbtn-board" class="tab-btn" onclick="switchTab('user','board')">📝 自己紹介・感想文</button>
     </div>
     <div id="user-tab-coin">
+    <div id="offer-card"></div>
     <div id="tool-card"></div>
     <!-- 合言葉（KUNIOさんがONにしている間だけ表示） -->
     <div class="card" id="redeem-card" style="display:none;">
@@ -594,7 +595,6 @@ button.pz-go{width:100%;border:0;font-family:inherit;cursor:pointer;margin-top:0
       <input class="form-input" type="text" id="redeem-input" placeholder="合言葉" autocomplete="off" autocapitalize="off" onkeydown="if(event.key==='Enter' && !event.isComposing && event.keyCode!==229)redeemCode()">
       <button class="btn-primary" id="redeem-btn" onclick="redeemCode()" style="margin-bottom:0;">受け取る</button>
     </div>
-    <div id="offer-card"></div>
     <div id="perk-card"></div>
     <div id="reply-news"></div>
     <div id="coin-news"></div>
