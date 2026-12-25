@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" style="background-color:rgba(230,0,18,1)">
+  <defs>
+    <clipPath id="a">
+      <rect width="64" height="64" fill="none"/>
+    </clipPath>
+  </defs>
+  <g id="svg_05" style="fill:rgba(0,0,0,0.098039215686275)" transform="translate(-81 -142)">
+    <rect width="64" height="64" transform="translate(81 142)" fill="none"/>
+    <g transform="translate(81 142)" clip-path="url(#a)">
+      <g transform="translate(-245 -159)">
+        <rect width="8" height="64" transform="translate(249 159)"/>
+      </g>
+      <g transform="translate(-229 -159)">
+        <rect width="8" height="64" transform="translate(249 159)"/>
+      </g>
+      <g transform="translate(-213 -159)">
+        <rect width="8" height="64" transform="translate(249 159)"/>
+      </g>
+      <g transform="translate(-197 -159)">
+        <rect width="8" height="64" transform="translate(249 159)"/>
+      </g>
+    </g>
+  </g>
+</svg>
