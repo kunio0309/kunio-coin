@@ -4648,6 +4648,7 @@ async function loadOfferCard(){
         <div class="row"><span>コイン値引き（${used.toLocaleString()}枚）</span><span>−${yen(used)}</span></div>
         <div class="row total"><span>お振込み金額</span><span>${yen(pay)}</span></div>
       </div>
+      <div style="margin-bottom:12px;padding:11px 13px;border-radius:12px;border:1px solid rgba(27,122,75,.35);background:rgba(27,122,75,.08);color:#14603a;font-size:13px;font-weight:700;line-height:1.7;">🏠 コミュニティ入会の方は、この教材がセットで付いております。</div>
       <button class="btn-primary" id="offer-btn" onclick="submitOffer()" style="margin-bottom:0;">${used>0 ? `🪙 コインを使う（${used.toLocaleString()}枚で${yen(used)}値引き）` : '申し込む'}</button>
       <div style="font-size:11px;color:var(--dim);margin-top:8px;line-height:1.7;">ボタンを押すと、${used.toLocaleString()}枚のコインが引かれます。そのあとに、お振込み先と、教材のお届け先の入力が出ます。</div>
     </div>`;
